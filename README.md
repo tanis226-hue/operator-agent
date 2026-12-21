@@ -1,201 +1,73 @@
 # OpsAdvisor
 
-**Live demo: <https://opsadvisor.netlify.app/>**
+[Try the interactive sample](https://opsadvisor.netlify.app/) · [Three-minute walkthrough](docs/demo-script.md) · [Privacy policy](https://opsadvisor.netlify.app/privacy)
 
-OpsAdvisor is an operations advisor for any organization that runs a workflow — businesses, hospitals, schools, non-profits, and government agencies. It helps owners, administrators, and program leads diagnose where a workflow is leaking, identify the highest-impact operational fix, and leave behind controls (dashboard, alerts, SOP) to make the improvement stick.
+Which leads are slipping through the cracks? OpsAdvisor follows 120 fictional sales leads from first contact to a booked meeting. Compare response times, inspect the team's follow-up process and see which change the report recommends first.
 
-> Built by David Tanis for the _Built with Opus 4.7_ hackathon by Anthropic. Powered by **Claude Opus 4.7**.
+**The public site runs in sample mode.** You can explore the report and three example briefs without an account. Live assessments and data imports are paused.
 
-> **Naming note.** The repository / internal codename is `operator-agent`. The product name shown in the UI, exported reports, and emails is **OpsAdvisor**.
+![The OpsAdvisor owner brief shows three actions, their timing and the value of stalled deals in the sample pipeline.](docs/sample-report.png)
 
----
+## Explore the report
 
-## What it does
+1. On the homepage, switch between **Within 4h** and **Over 24h**. In the first group, 25 of 38 leads booked a meeting (65.8%). In the second, 3 of 19 booked (15.8%).
+2. Select **View sample report** for the full 120-lead case. The **Owner brief** starts with a concrete recommendation to flag leads that go four hours without a response.
+3. Use **Measure** and **Analyze** to check the evidence. **Improve** and **Control** lay out a procedure, ownership and alert thresholds. The report describes what the team could monitor. It does not run a CRM or send those alerts.
+4. Choose **Copy** for plain text or **Save** for a Word document or the print dialog, where you can save a PDF. The sample also offers email delivery and a waitlist for live assessments.
 
-OpsAdvisor compresses a DMAIC-style diagnosis (Define → Measure → Analyze → Improve → Control) into a single guided run that produces a structured, deterministic report:
+Under **Explore examples**, expand **New hire onboarding**, **Support tickets** or **Contract approvals** to read the problem and success measure for each team. Lead intake is the only complete sample report.
 
-- **Executive summary** — headline finding, business impact, primary cause, first action, monitoring plan
-- **Define** — workflow, business problem, affected group, success metric, scope
-- **Measure** — current-state metrics with a citable industry benchmark
-- **Analyze** — top leakage point, three ranked root causes, supporting comparison, segment insight
-- **Improve** — first action, expected effect, owner, plus a workflow SOP draft
-- **Control** — dashboard metrics, alert rules with severities, ongoing monitoring plan, prioritized actions
+## Run locally
 
-The output payload (`GeneratedOutputPayload`) is shape-checked server-side via the TypeScript contract in [lib/outputTypes.ts](lib/outputTypes.ts) and only emitted after the structured pipeline phases complete.
+The sample works without API keys or a database. Use Node.js and npm from the repository root.
 
----
-
-## Three ways to run a diagnosis
-
-From the landing page:
-
-1. **See sample case** — runs the bundled active demo (Professional Services lead-intake pipeline) against a synthetic 90-day CSV. No wizard.
-2. **Preset case** — one click on a sample card; bypasses the wizard and runs a pre-filled brief. Three presets ship: HR onboarding, support SLA, contract approval lag.
-3. **Start a diagnosis** — guided wizard that builds an `IntakeBrief` and accepts data via:
-   - CSV upload
-   - read-only Postgres / MySQL query
-   - public share link (Google Drive / OneDrive / Dropbox; supports `.csv`, `.xlsx`, `.docx`, `.txt`)
-
-The wizard supports five sector tracks — **Government**, **Business**, **Education**, **Healthcare**, and **Other** (non-profit, research, etc.) — and tailors its problem prompts to each. It shows a privacy disclaimer above any data input, and the DB connector reinforces that credentials are used once and never stored.
-
----
-
-## After the report
-
-The report ships with one-click take-away actions:
-
-- **Copy report** to clipboard (plain text)
-- **Save report** as `.docx` (editable in Word / Pages / Google Docs) or as a printable **PDF**
-- **Email report** as styled HTML via Resend, with an optional personal signature block
-- **Join the waitlist** (Resend audience capture)
-
----
-
-## Tech stack
-
-- **Framework:** Next.js 14, React 18, TypeScript 5
-- **Styling:** Tailwind CSS 3
-- **Charts:** Recharts
-- **Model:** `@anthropic-ai/sdk` (Claude Opus 4.7)
-- **DB connectors (read-only):** `pg`, `mysql2`
-- **Document parsing / writing:** `xlsx`, `mammoth`, `docx`
-- **Email + waitlist:** Resend
-
-No database, no auth. All client state lives in `sessionStorage`.
-
----
-
-## Repository structure
-
-```text
-app/                Next.js routes
-  page.tsx          Stage machine: landing → onboarding → analyzing
-  privacy/          Standalone privacy page
-  api/
-    run-analysis/   Streaming DMAIC pipeline (SSE)
-    analysis-check/ Deterministic stats sanity check
-    data-check/     Dataset preview / schema check
-    db-query/       Read-only Postgres / MySQL passthrough
-    cloud-fetch/    Public-link file fetch + extract
-    demo-result/    Canned fallback payload
-    email-report/   Send full HTML report via Resend
-    waitlist/       Add email to Resend audience + owner notify
-
-components/         React UI (LandingHero, OnboardingWizard, AnalysisRunner,
-                    AnalysisResults, NextStepsCTA, charts/, editorial/, …)
-
-lib/                Server-side logic (pipelinePhases, generalPipeline,
-                    analyzePipeline, buildOutputPayload, benchmarks,
-                    exampleCases, outputTypes, intakeBrief, cloud/, …)
-
-data/               Demo CSV, process note, fallback payload
-docs/               Specs (current-state, mvp, output-contracts, data,
-                    demo-script, ui, prompting)
-Design/             Pure design scaffolding (not shipped)
+```sh
+npm ci
+npm run dev
 ```
 
----
+Open [localhost:3000](http://localhost:3000/) and select **View sample report**. Use `npm run typecheck` for TypeScript and `npm run build` followed by `npm start` to check a production build.
 
-## How to run locally
+## How it works
 
-Prefer no setup? Use the live deployment at <https://opsadvisor.netlify.app/>.
+The Next.js homepage calculates its chart from the [sample CSV](data/acquisition_pipeline_cases.csv). The [sample endpoint](app/api/demo-result/route.ts) combines metrics computed from those records with [prepared report content](data/demo_output.json). Opening the report requires no model call. A homepage filter changes only the chart.
 
-1. Install dependencies:
-   ```powershell
-   npm install
-   ```
-2. Skip this step for the sample report. To enable live analysis, add both entries to `.env.local` before starting the server.
-   ```text
-   NEXT_PUBLIC_OPSADVISOR_LIVE_ANALYSIS=true
-   ANTHROPIC_API_KEY=sk-ant-...
-   ```
-3. Start the dev server:
-   ```powershell
-   npm run dev
-   ```
-4. Open <http://localhost:3000> and select **View sample report**.
+The optional live workflow uses Claude to build a report from a brief and supporting material. Both modes use the same [report structure](lib/outputTypes.ts) and [results view](components/AnalysisResults.tsx). See the [architecture and data flow](docs/current-state-and-purpose.md) for the job lifecycle, storage and export paths.
 
-Other scripts: `npm run build`, `npm run start`, `npm run lint`, `npm run typecheck`.
+## Configuration
 
----
+### Live assessments
 
-## Environment variables
+The default is off. Keep the switch unset to reproduce the public site. For a separate environment where live analysis is intended, set these values in an untracked `.env.local` before starting the server.
 
-Live analysis and data imports are off by default. The sample report and email services work independently.
+```dotenv
+NEXT_PUBLIC_OPSADVISOR_LIVE_ANALYSIS=true
+ANTHROPIC_API_KEY=<your server-side key>
+```
 
-To enable live analysis on Netlify, set `NEXT_PUBLIC_OPSADVISOR_LIVE_ANALYSIS=true` in both **Builds** and **Functions** scopes for the target context. Set the secret `ANTHROPIC_API_KEY` in **Functions** only. Redeploy after changing the switch. To pause again, unset the switch in both scopes and redeploy.
+On Netlify, set the public switch in both **Builds** and **Functions** for the target context. Set the secret `ANTHROPIC_API_KEY` in **Functions** only. Only the exact value `true` enables analysis. Redeploy after changing the switch. To pause, unset it in both scopes and redeploy.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_OPSADVISOR_LIVE_ANALYSIS` | live only | Public switch. Only the exact value `true` enables analysis. |
-| `ANTHROPIC_API_KEY` | live only | Server-side key for Claude analysis. |
-| `NEXT_PUBLIC_SITE_URL` | no | Public origin used for absolute asset URLs in emails. |
-| `RESEND_API_KEY` | no | Enables `/api/email-report` and `/api/waitlist`. Without it, those endpoints return 500. |
-| `RESEND_FROM_EMAIL` | no | `From` address for outbound mail. Defaults to Resend's sandbox sender. |
-| `RESEND_AUDIENCE_ID` | no | If set, waitlist sign-ups are added to this Resend audience. |
-| `OWNER_EMAIL` | no | If set, the owner is notified on waitlist sign-ups and on report sends. |
+### Email and waitlist
 
-### Sender signature (email body)
+These services operate independently of the live analysis switch. Copy and download work without email configuration.
 
-The personalized "A note from …" block at the bottom of the report email is **opt-in** and only renders when both `SENDER_NAME` and `SENDER_EMAIL` are provided. Forks that don't set these will send a clean report with no signature.
-
-| Variable | Purpose |
+| Server setting | Purpose |
 | --- | --- |
-| `SENDER_NAME` | Full name shown in the signature. |
-| `SENDER_EMAIL` | Contact email shown in the signature. |
-| `SENDER_CREDENTIALS` | Credentials line (e.g. `CSCP · LSSBB`). |
-| `SENDER_TITLE` | Role / company line. |
-| `SENDER_TAGLINE` | Smaller descriptor line below the title. |
-| `SENDER_WEBSITE` | Website URL. |
-| `SENDER_WEBSITE_LABEL` | Optional display label for the website link. |
-| `SENDER_LINKEDIN` | LinkedIn profile URL. |
-| `SENDER_NOTE_INTRO` | Heading for the note block. Defaults to `A note from <first name>`. |
-| `SENDER_NOTE_BODY` | Body paragraph of the personal note. |
+| `RESEND_API_KEY` | Enables report delivery and waitlist requests through Resend. |
+| `RESEND_FROM_EMAIL` | Sender address. Use a verified sender for delivery to public recipients. |
+| `RESEND_AUDIENCE_ID` | Adds subscribers and report requesters to a configured audience. |
+| `OWNER_EMAIL` | Receives notifications of signups and report requests, and serves as the reply address. |
 
----
+Configure at least one of the audience or owner settings to capture waitlist requests outside the visitor's browser. The [report email template](app/api/email-report/route.ts) includes an optional personal note when both `SENDER_NAME` and `SENDER_EMAIL` are configured. Other `SENDER_*` variables customize the signature, links and note.
 
-## Privacy posture
+## What gets stored
 
-- Data uploaded by users is held only in memory for the duration of the run.
-- Database credentials are used once and never stored or logged.
-- No analytics, no per-user persistence beyond the browser `sessionStorage`.
-- A standalone [/privacy](app/privacy/page.tsx) page restates the same policy in long form.
+- **Sample report.** The browser uses session storage to reopen the report in the same tab. The public sample uses synthetic data.
+- **Email and waitlist.** These actions send information to Resend. A successful waitlist signup also saves the address and signup time in the browser's local storage. Report request notifications can include the business and workflow names.
+- **Live mode.** Submitted briefs and supporting data go to Anthropic. The Netlify deployment uses Netlify Blobs for job inputs, progress and results. Closing a tab or starting over does not delete server records. Remove sensitive details before using a live deployment.
 
----
+See the [privacy policy](https://opsadvisor.netlify.app/privacy) for details.
 
-## Key docs
+## Project background
 
-- [`docs/current-state-and-purpose.md`](docs/current-state-and-purpose.md) — most up-to-date overview of architecture, flow, and shipped surface area
-- [`docs/mvp-spec.md`](docs/mvp-spec.md)
-- [`docs/output-contracts.md`](docs/output-contracts.md)
-- [`docs/data-spec.md`](docs/data-spec.md)
-- [`docs/demo-script.md`](docs/demo-script.md)
-- [`docs/ui-spec.md`](docs/ui-spec.md)
-- [`docs/prompting-spec.md`](docs/prompting-spec.md)
-- [`docs/claude-code-build-plan.md`](docs/claude-code-build-plan.md)
-
----
-
-## MVP scope
-
-This is intentionally **not**:
-
-- a multi-tenant SaaS (no auth, no DB, no per-user state)
-- a generic chatbot over business data
-- a pure BI dashboard
-- a production CRM integration
-- a continuous-monitoring service — the Control output describes monitoring; the product does not run it
-
-It **is** a focused end-to-end demonstration of operational reasoning, intervention design, and control hand-off.
-
----
-
-## Build philosophy
-
-When in doubt:
-
-- choose **clarity** over breadth
-- choose **completeness** over ambition
-- choose **operational usefulness** over technical flash
-
-The product should leave a viewer convinced that OpsAdvisor can take a real operational workflow problem — whether it's a sales pipeline, a hospital intake queue, a student support process, a grant cycle, or a permitting workflow — identify the biggest source of leakage, recommend a credible first fix, and hand off controls the team can actually use.
+David Tanis built OpsAdvisor for Anthropic's *Built with Opus 4.7* hackathon. The repository retains the original name `operator-agent`. The [MVP plan](docs/mvp-spec.md), [design brief](docs/ui-spec.md) and [build sequence](docs/claude-code-build-plan.md) record the early design. The [data specification](docs/data-spec.md), [prompting guide](docs/prompting-spec.md) and [output contracts](docs/output-contracts.md) describe the underlying workflow.

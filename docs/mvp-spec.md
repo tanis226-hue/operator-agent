@@ -1,6 +1,6 @@
 # Operator Agent MVP Spec
 
-> **Naming note (April 2026).** This document was written during the early build phase. The repository / internal codename is still `operator-agent`, but the user-facing product name is now **OpsAdvisor**. Read every reference to "Operator Agent" below as the product now shipped as **OpsAdvisor**. The MVP scope, workflow anchor (Lead Intake and Conversion Bottleneck), and output contracts described here are still authoritative for the active demo.
+> This April 2026 plan uses the original name Operator Agent. OpsAdvisor now opens a prepared lead intake report. Live assessments are paused on the public site. See the [current walkthrough](demo-script.md).
 
 ## 1) Project Overview
 
