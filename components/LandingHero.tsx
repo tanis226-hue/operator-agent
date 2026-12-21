@@ -1,462 +1,132 @@
-import React from "react";
+"use client";
 
-export function LandingHero({ onDemo, onStart, onPreset }: { onDemo: () => void; onStart: () => void; onPreset?: (id: string) => void }) {
+import { useState } from "react";
+import type { FlowGroup } from "@/lib/demoFlow";
+
+type Props = {
+  onStart: () => void;
+  onDemo: () => void;
+  onPreset: (id: string) => void;
+  flow: FlowGroup[];
+};
+
+const cases = [
+  { id: "demo", title: "Lead intake", team: "Professional services", metric: "Meeting conversion", baseline: "44.2%", target: "55%", icon: "M3 5h18l-7 8v6l-4 2v-8z" },
+  { id: "onboarding", title: "New hire onboarding", team: "Vertex Group", metric: "Time to readiness", baseline: "38 days", target: "21 days", icon: "M14 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M18 6v7m-3.5-3.5h7" },
+  { id: "support", title: "Support tickets", team: "Clearline Software", metric: "Customer satisfaction", baseline: "3.3 / 5", target: "4.2 / 5", icon: "M3 13v-2a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4 M3 11h4v6H5a2 2 0 0 1-2-2z M21 11h-4v6h3" },
+  { id: "contracts", title: "Contract approvals", team: "Fortis Capital Partners", metric: "Approval time", baseline: "47 days", target: "14 days", icon: "M14 2H5v20h14V7z M14 2v6h5M9 15l2 2 4-5" },
+];
+
+const steps = [
+  { title: "Describe your workflow", body: "Choose the process, define a goal and tell us where your team runs into trouble.", icon: "M4 5h16M4 12h16M4 19h16M7 3v4m9 3v4m-6 3v4" },
+  { title: "Trace the bottleneck", body: "Add records or process notes. OpsAdvisor compares the evidence and ranks likely causes.", icon: "M3 18V6M3 18h15M6 13l4-5 3 3 5-6M17 12a4 4 0 1 0 0 8 4 4 0 1 0 0-8m3 7 3 3" },
+  { title: "Get an action plan", body: "See what to change first, who should own it and which metrics will show if it works.", icon: "M9 4H5v17h14V4h-4M9 2h6v4H9zM8.5 13l2.5 2.5 5-5" },
+];
+
+function Icon({ path, size = 20 }: { path: string; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>;
+}
+
+const branches = [
+  { key: "booked", name: "Booked", color: "#57e6c6" },
+  { key: "stalled", name: "Stalled", color: "#81adff" },
+  { key: "lost", name: "Lost", color: "#ff997d" },
+] as const;
+
+function Ribbons({ values }: { values: FlowGroup }) {
+  const weights = branches.map(b => values.total ? values[b.key] / values.total * 90 : 0);
+  return <svg className="oa-ribbons" viewBox="0 0 280 204" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      {branches.map(({ key, color }) => <linearGradient key={key} id={"flow-" + key}>
+        <stop stopColor="#6795ff" stopOpacity=".57"/><stop offset="1" stopColor={color} stopOpacity=".95"/>
+      </linearGradient>)}
+    </defs>
+    {branches.map(({ key, color }, i) => {
+      const y = 57 + weights.slice(0, i).reduce((sum, n) => sum + n, 0);
+      const end = 34 + i * 68 - weights[i] / 2;
+      const line = (dy: number) => `M6 ${y + dy} C125 ${y + dy} 154 ${end + dy} 274 ${end + dy}`;
+      if (!weights[i]) return null;
+      return <g key={key}>
+        <path d={line(weights[i] / 2)} stroke={"url(#flow-" + key + ")"} strokeWidth={weights[i]} fill="none"/>
+        {Array.from({ length: 7 }, (_, k) => <path key={k} d={line(weights[i] * (k + 1) / 8)} fill="none" stroke="#fff" opacity=".17" strokeWidth=".7"/>)}
+        <path className="oa-current" d={line(weights[i] * .5)} fill="none" stroke="white" opacity=".85" strokeWidth="1.35" strokeDasharray="4 98" strokeLinecap="round"/>
+        <rect x="271" width="7" rx="2" y={end} height={weights[i]} fill={color}/>
+      </g>;
+    })}
+    <rect x="2" width="7" rx="2" y="57" height="90" fill="#9cbdff"/>
+  </svg>;
+}
+
+function WorkflowPreview({ flow, onDemo }: Pick<Props, "flow" | "onDemo">) {
+  const [selected, select] = useState(0);
+  const group = flow[selected];
+  const rate = group.total ? (100 * group.booked / group.total).toFixed(1) : "0";
   return (
-    <div>
-      {/* ─── Hero ──────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-shell px-12 pt-[40px] pb-[36px]">
-        <div
-          className="grid items-center gap-12"
-          style={{ gridTemplateColumns: "0.85fr 1fr" }}
-        >
-          {/* Left */}
-          <div>
-            <div className="eyebrow eyebrow-accent mb-6" style={{ fontSize: 10, letterSpacing: "0.10em", whiteSpace: "nowrap" }}>
-              <span className="mr-2" style={{ color: "var(--ink-3)" }}>§ 01</span>
-              Diagnostic instrument · DMAIC method
-            </div>
-            <h1
-              className="h-display"
-              style={{ margin: 0 }}
-            >
-              Understand{" "}
-              <span style={{ fontStyle: "italic", color: "var(--accent)" }}>
-                why
-              </span>{" "}
-              your operation is leaking,{" "}
-              <span style={{ color: "var(--ink-3)" }}>not just where.</span>
-            </h1>
-            <p
-              className="mt-5 leading-[1.55]"
-              style={{ fontSize: 16, color: "var(--ink-2)", maxWidth: "40ch" }}
-            >
-              Describe a broken workflow. OpsAdvisor runs the full Six&nbsp;Sigma
-              DMAIC loop: Define, Measure, Analyze, Improve, Control. Hands
-              back a control panel, not a pile of charts.
-            </p>
-
-          </div>
-
-          {/* Right — spec card + CTAs */}
-          <div className="flex flex-col gap-4">
-            <aside
-              className="relative overflow-hidden"
-              style={{
-                background: "var(--bone)",
-                color: "var(--ink)",
-                padding: "24px 28px 22px",
-                borderRadius: 16,
-                boxShadow: "0 2px 4px rgba(26,23,20,.04), 0 8px 24px -8px rgba(26,23,20,.10)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 14,
-              }}
-            >
-              <div
-                className="uppercase-mono"
-                style={{ fontSize: 11, letterSpacing: "0.12em", color: "var(--ink-3)" }}
-              >
-                Method specification · Excerpt
-              </div>
-              <blockquote
-                className="serif italic"
-                style={{ fontSize: 14, lineHeight: 1.4, margin: 0, color: "var(--ink)" }}
-              >
-                "If you cannot describe what you are doing as a process, you do not
-                know what you are doing."
-                <footer
-                  className="mono not-italic mt-2"
-                  style={{ fontSize: 11, color: "var(--ink-3)" }}
-                >
-                  — W. Edwards Deming
-                </footer>
-              </blockquote>
-
-              {/* DMAIC + CTA side-by-side */}
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 24,
-                  borderTop: "1px solid var(--line)",
-                  paddingTop: 16,
-                }}
-              >
-                {/* DMAIC list */}
-                <div
-                  className="grid gap-y-2 gap-x-3.5"
-                  style={{ gridTemplateColumns: "auto 1fr", fontSize: 12 }}
-                >
-                  {DMAIC_ITEMS.map(([k, t, s]) => (
-                    <React.Fragment key={k}>
-                      <span
-                        className="serif italic"
-                        style={{ fontSize: 16, lineHeight: 1, color: "var(--accent)" }}
-                      >
-                        {k}
-                      </span>
-                      <div>
-                        <div style={{ fontWeight: 500, color: "var(--ink)", lineHeight: 1.2 }}>{t}</div>
-                        <div style={{ color: "var(--ink-3)", fontSize: 11, marginTop: 2 }}>{s}</div>
-                      </div>
-                    </React.Fragment>
-                  ))}
-                </div>
-
-                {/* CTAs centered in remaining space */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 14,
-                    flex: 1,
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={onStart}
-                    className="inline-flex items-center gap-2 border-none font-medium"
-                    style={{
-                      background: "var(--ink)",
-                      color: "var(--surface)",
-                      padding: "12px 20px",
-                      fontSize: 13,
-                      whiteSpace: "nowrap",
-                      letterSpacing: "0.01em",
-                      borderRadius: 50,
-                      boxShadow: "0 2px 4px rgba(26,23,20,.12), 0 8px 24px -8px rgba(26,23,20,.20)",
-                      transition: "transform 200ms cubic-bezier(.34,1.56,.64,1), box-shadow 200ms ease, background 200ms ease",
-                    }}
-                    onMouseEnter={e => {
-                      const el = e.currentTarget;
-                      el.style.transform = "translateY(-2px) scale(1.02)";
-                      el.style.boxShadow = "0 4px 8px rgba(26,23,20,.16), 0 16px 36px -8px rgba(26,23,20,.32)";
-                      el.style.background = "#2E2520";
-                    }}
-                    onMouseLeave={e => {
-                      const el = e.currentTarget;
-                      el.style.transform = "";
-                      el.style.boxShadow = "0 2px 4px rgba(26,23,20,.12), 0 8px 24px -8px rgba(26,23,20,.20)";
-                      el.style.background = "var(--ink)";
-                    }}
-                  >
-                    Start a diagnosis
-                    <span className="serif italic" style={{ fontSize: 17, display: "inline-block" }}>→</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onDemo}
-                    className="uppercase-mono"
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: "var(--ink-2)",
-                      cursor: "pointer",
-                      padding: "2px 0",
-                      fontSize: 10,
-                      letterSpacing: "0.12em",
-                      borderBottom: "1px solid transparent",
-                      transition: "color 180ms ease, border-color 180ms ease",
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.color = "var(--ink)";
-                      e.currentTarget.style.borderBottomColor = "var(--ink)";
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.color = "var(--ink-2)";
-                      e.currentTarget.style.borderBottomColor = "transparent";
-                    }}
-                  >
-                    See sample case ↗
-                  </button>
-                  <a
-                    href="#process"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      const el = document.getElementById("process");
-                      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
-                    className="uppercase-mono"
-                    style={{
-                      color: "var(--ink-3)",
-                      textDecoration: "none",
-                      padding: "2px 0",
-                      fontSize: 10,
-                      letterSpacing: "0.12em",
-                      borderBottom: "1px solid transparent",
-                      transition: "color 180ms ease, border-color 180ms ease",
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.color = "var(--ink)";
-                      e.currentTarget.style.borderBottomColor = "var(--ink)";
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.color = "var(--ink-3)";
-                      e.currentTarget.style.borderBottomColor = "transparent";
-                    }}
-                  >
-                    See how it works ↓
-                  </a>
-                </div>
-              </div>
-
-              <div
-                className="absolute top-3.5 right-4 mono"
-                style={{ fontSize: 10, color: "var(--ink-4)" }}
-              >
-                ISO 13053-2:2011
-              </div>
-            </aside>
-          </div>
+    <section className="oa-sample" aria-label="Interactive sample of lead intake">
+      <div className="oa-sample-heading">
+        <h2>Lead intake</h2>
+        <span>Sample data</span>
+      </div>
+      <div className="oa-flow" aria-live="polite" aria-atomic="true">
+        <div className="oa-input-count"><b>{group.total}</b><span>Leads</span></div>
+        <Ribbons values={group}/>
+        <div className="oa-outputs">
+          {branches.map(b => <div key={b.key}>
+            <b style={{ color: b.color }}>{group[b.key]}</b> <span>{b.name}</span>
+          </div>)}
         </div>
-      </section>
-
-      {/* ─── How it works strip ────────────────────────────────── */}
-      <section id="process" className="mx-auto max-w-shell px-12 py-6">
-        <div
-          style={{
-            background: "var(--paper-2)",
-            borderRadius: 20,
-            padding: "40px 48px",
-          }}
-        >
-        <div className="grid gap-12" style={{ gridTemplateColumns: "200px 1fr" }}>
-          <div className="uppercase-mono flex flex-col" style={{ fontSize: 11, letterSpacing: "0.12em", color: "var(--ink-3)" }}>
-            <div>
-              How it works
-              <br />
-              <span style={{ color: "var(--ink-4)" }}>3 steps · ~6 min</span>
-            </div>
-            <div
-              className="mt-8 flex flex-col gap-1.5"
-              style={{ fontSize: 10, letterSpacing: "0.12em", color: "var(--ink-4)" }}
-            >
-              <span>Read-only data access</span>
-              <span>No data retained after run</span>
-              <span>Hackathon build, v0.4</span>
-            </div>
-          </div>
-          <div className="grid gap-8" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-            {HOW_IT_WORKS.map((step) => (
-              <div key={step.n}>
-                <div
-                  className="serif italic"
-                  style={{ fontSize: 44, lineHeight: 1, color: "var(--accent)" }}
-                >
-                  {step.n}
-                </div>
-                <div className="mt-4" style={{ fontSize: 17, fontWeight: 500 }}>
-                  {step.title}
-                </div>
-                <p className="mt-1.5" style={{ color: "var(--ink-2)", fontSize: 14 }}>
-                  {step.body}
-                </p>
-              </div>
-            ))}
-          </div>
+      </div>
+      <div className="oa-time-filter">
+        <div id="response-label">First response</div>
+        <div role="group" aria-labelledby="response-label" className="oa-filters">
+          {flow.map((f, i) => <button key={f.label} type="button" aria-pressed={i === selected} onClick={() => select(i)}>{f.label}</button>)}
         </div>
-        </div>
-      </section>
-
-      {/* ─── Sample diagnoses ──────────────────────────────────── */}
-      <section id="cases" className="mx-auto max-w-shell px-12 py-18 pb-24 pt-[72px]">
-        <div className="mb-8">
-          <div className="eyebrow eyebrow-accent mb-2">
-            <span className="mr-2" style={{ color: "var(--ink-3)" }}>§ 02</span>
-            Sample diagnoses
-          </div>
-          <h2 className="h-section" style={{ margin: 0 }}>
-            Four operations examined end-to-end.
-          </h2>
-          <p className="mt-1.5 text-[14px]" style={{ color: "var(--ink-2)" }}>
-            Each case below was run on representative data. Click the active case to open it as a demo.
-          </p>
-        </div>
-
-        <div className="grid gap-6" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
-          <CaseCard
-            kicker="Active demo"
-            title="Professional Services: Lead intake pipeline"
-            metric="Lead-to-meeting conversion"
-            from="44.2%"
-            to="55%+"
-            window="Last 90 days"
-            accent
-            onClick={onDemo}
-          />
-          <CaseCard
-            kicker="Preset case"
-            title="Vertex Group HR: New employee onboarding"
-            metric="Avg days to full readiness"
-            from="38 days"
-            to="21 days"
-            window="Last 90 days"
-            onClick={onPreset ? () => onPreset("onboarding") : undefined}
-          />
-          <CaseCard
-            kicker="Preset case"
-            title="Clearline Software: Support ticket SLA breach"
-            metric="CSAT score (/ 5.0)"
-            from="3.3"
-            to="4.2"
-            window="Last 60 days"
-            onClick={onPreset ? () => onPreset("support") : undefined}
-          />
-          <CaseCard
-            kicker="Preset case"
-            title="Fortis Capital Partners: Contract approval lag"
-            metric="Avg contract cycle time"
-            from="47 days"
-            to="14 days"
-            window="Last quarter"
-            onClick={onPreset ? () => onPreset("contracts") : undefined}
-          />
-        </div>
-      </section>
-    </div>
+      </div>
+      <div className="oa-sample-foot">
+        <p aria-live="polite"><strong>{rate}%</strong> booked a meeting</p>
+        <button type="button" onClick={onDemo}>Full report <Icon size={15} path="M6 18 18 6M6 6h12v12"/></button>
+      </div>
+    </section>
   );
 }
 
-// ─── Sub-components ───────────────────────────────────────────────
-
-function CaseCard({
-  kicker,
-  title,
-  metric,
-  from,
-  to,
-  window: win,
-  accent,
-  onClick,
-}: {
-  kicker: string;
-  title: string;
-  metric: string;
-  from: string;
-  to: string;
-  window: string;
-  accent?: boolean;
-  onClick?: () => void;
-}) {
-  const isClickable = !!onClick;
+export function LandingHero({ flow, onStart, onDemo, onPreset }: Props) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!isClickable}
-      style={{
-        textAlign: "left",
-        background: accent ? "var(--surface)" : "var(--paper-2)",
-        border: `1px solid ${accent ? "var(--line-soft)" : "transparent"}`,
-        borderRadius: 14,
-        padding: "14px 16px 13px",
-        cursor: isClickable ? "pointer" : "default",
-        position: "relative",
-        transition: "transform 240ms cubic-bezier(.34,1.56,.64,1), box-shadow 240ms ease",
-        fontFamily: "var(--sans)",
-        opacity: isClickable ? 1 : 0.6,
-        boxShadow: accent
-          ? "0 2px 4px rgba(26,23,20,.04), 0 10px 32px -8px rgba(184,71,42,.12)"
-          : "0 1px 3px rgba(26,23,20,.03), 0 6px 16px -6px rgba(26,23,20,.07)",
-      }}
-      onMouseEnter={(e) => {
-        if (!isClickable) return;
-        e.currentTarget.style.transform = "translateY(-3px)";
-        e.currentTarget.style.boxShadow = accent
-          ? "0 4px 8px rgba(26,23,20,.06), 0 18px 48px -10px rgba(184,71,42,.18)"
-          : "0 4px 8px rgba(26,23,20,.06), 0 16px 40px -10px rgba(26,23,20,.14)";
-      }}
-      onMouseLeave={(e) => {
-        if (!isClickable) return;
-        e.currentTarget.style.transform = "";
-        e.currentTarget.style.boxShadow = accent
-          ? "0 2px 4px rgba(26,23,20,.04), 0 10px 32px -8px rgba(184,71,42,.12)"
-          : "0 1px 3px rgba(26,23,20,.03), 0 6px 16px -6px rgba(26,23,20,.07)";
-      }}
-    >
-      <div className="mb-2.5 flex items-center justify-between">
-        <span
-          className="uppercase-mono rounded-full border px-2 py-0.5"
-          style={{
-            fontSize: 10,
-            letterSpacing: "0.10em",
-            background: accent ? "var(--accent-soft)" : "var(--surface)",
-            color: accent ? "var(--accent)" : "var(--ink-3)",
-            borderColor: accent ? "var(--accent-border)" : "var(--line)",
-          }}
-        >
-          {kicker}
-        </span>
-        <span className="uppercase-mono" style={{ fontSize: 10, letterSpacing: "0.10em", color: "var(--ink-4)" }}>
-          {win}
-        </span>
-      </div>
-      <div style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.3, marginBottom: 10 }}>
-        {title}
-      </div>
-      <div className="uppercase-mono mb-1" style={{ fontSize: 10, letterSpacing: "0.10em", color: "var(--ink-3)" }}>
-        {metric}
-      </div>
-      <div className="flex items-baseline gap-2">
-        <span
-          className="serif tabular"
-          style={{
-            fontSize: 18,
-            color: "var(--rust)",
-            textDecoration: "line-through",
-            textDecorationColor: "var(--rust)",
-          }}
-        >
-          {from}
-        </span>
-        <span className="mono" style={{ fontSize: 12, color: "var(--ink-3)" }}>→</span>
-        <span
-          className="serif tabular"
-          style={{
-            fontSize: 22,
-            color: "var(--moss)",
-            letterSpacing: "-0.02em",
-          }}
-        >
-          {to}
-        </span>
-      </div>
-      {isClickable && (
-        <div className="mt-2.5 flex items-center gap-2" style={{ fontSize: 11, color: "var(--ink-2)" }}>
-          Open the case{" "}
-          <span className="serif italic" style={{ fontSize: 14 }}>→</span>
+    <main className="oa-home">
+      <div className="oa-width oa-hero">
+        <div className="oa-intro">
+          <h1>Find where work <span>gets stuck.</span></h1>
+          <p>Turn a workflow, a few notes and your data into a clear plan for what to fix first and how to measure progress.</p>
+          <div className="oa-actions">
+            <button type="button" onClick={onStart} className="oa-button">Start assessment <Icon path="M4 12h16m-6-6 6 6-6 6" size={18}/></button>
+            <button type="button" onClick={onDemo} className="oa-button oa-outline"><Icon path="M6 3h8l5 5v13H5V3zM14 3v6h5M9 13h6M9 17h4" size={18}/>View sample report</button>
+          </div>
+          <div className="oa-meta"><Icon size={16} path="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/>About 3 minutes to set up<span/>No account needed</div>
         </div>
-      )}
-    </button>
+        <WorkflowPreview flow={flow} onDemo={onDemo}/>
+      </div>
+      <section className="oa-steps" id="process">
+        <div className="oa-width">
+          <h2>How it works</h2>
+          <ol>{steps.map(step => <li key={step.title}><div className="oa-step-icon"><Icon path={step.icon} size={22}/></div>
+            <div><h3>{step.title}</h3><p>{step.body}</p></div>
+          </li>)}</ol>
+        </div>
+      </section>
+      <section className="oa-width oa-cases" id="cases">
+        <h2>Explore a workflow</h2>
+        <p>Open the completed sample report or start with a brief you can edit.</p>
+        <div className="oa-examples">
+          {cases.map(c => <button key={c.id} type="button" onClick={() => c.id === "demo" ? onDemo() : onPreset(c.id)}>
+            <span className="oa-case-icon"><Icon path={c.icon}/></span>
+            <span className="oa-case-title"><strong>{c.title}</strong><small>{c.team}</small></span>
+            <span className="oa-case-metric">{c.metric}</span>
+            <span className="oa-case-amount">{c.baseline}<small>Target {c.target}</small></span>
+            <span className="oa-case-action">{c.id === "demo" ? "View report" : "Use brief"}<Icon size={17} path="M4 12h16m-6-6 6 6-6 6"/></span>
+          </button>)}
+        </div>
+      </section>
+    </main>
   );
 }
-
-// ─── Static data ─────────────────────────────────────────────────
-
-const DMAIC_ITEMS: [string, string, string][] = [
-  ["D", "Define",   "Charter, scope, customer voice"],
-  ["M", "Measure",  "Baseline, capability, MSA"],
-  ["A", "Analyze",  "Pareto, root-cause, hypothesis"],
-  ["I", "Improve",  "Pilot, SOP, change plan"],
-  ["C", "Control",  "Charts, alerts, ownership"],
-];
-
-const HOW_IT_WORKS = [
-  {
-    n: "01",
-    title: "You brief the agent",
-    body: "Plain-language goal, KPI, target, and a CSV or any context you have. About 3 minutes.",
-  },
-  {
-    n: "02",
-    title: "It runs the loop",
-    body: "Define, Measure, Analyze, Improve, Control. Runs each phase and explains its reasoning.",
-  },
-  {
-    n: "03",
-    title: "You receive a control panel",
-    body: "Diagnosis, ranked root causes, SOP changes, KPI ownership, and alert thresholds.",
-  },
-];

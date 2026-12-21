@@ -1,98 +1,43 @@
-import { MODEL_LABEL, PRODUCT_SUBTITLE } from "@/lib/workflow";
+"use client";
 
-export function Header({ onLogo, showNav }: { onLogo?: () => void; showNav?: boolean } = {}) {
+import { useEffect, useState, useRef } from "react";
+import { Mark } from "./Mark";
+
+type Props = { onLogo?: () => void; showNav?: boolean; intake?: boolean; onStart?: () => void };
+
+export function Header({ onLogo, showNav, intake, onStart }: Props = {}) {
+  const [menu, setMenu] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const firstLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => { if (menu) firstLink.current?.focus(); }, [menu]);
+  const identity = <><Mark/>OpsAdvisor</>;
   return (
-    <header
-      className="sticky top-0 z-50"
-      style={{
-        background: "rgba(246,243,236,0.92)",
-        backdropFilter: "saturate(180%) blur(8px)",
-        WebkitBackdropFilter: "saturate(180%) blur(8px)",
-        borderBottom: "1px solid var(--line-soft)",
-        boxShadow: "0 1px 12px rgba(26,23,20,.04)",
-      }}
-    >
-      <div
-        className="mx-auto flex max-w-shell items-center justify-between gap-6 px-12 py-4"
-      >
-        {/* Left — product identity */}
-        <button
-          type="button"
-          onClick={onLogo}
-          className="flex items-center gap-3 border-none bg-transparent p-0 text-left"
-          style={{ cursor: onLogo ? "pointer" : "default" }}
-          tabIndex={onLogo ? 0 : -1}
-        >
-          {/* Small accent tile */}
-          <div
-            className="grid shrink-0 place-items-center"
-            style={{
-              width: 30,
-              height: 30,
-              background: "var(--accent)",
-              borderRadius: 8,
-              color: "var(--surface)",
-              fontFamily: "var(--serif)",
-              fontSize: 18,
-              lineHeight: 1,
-              fontStyle: "italic",
-            }}
-          >
-            O
-          </div>
-          <div className="flex flex-col leading-[1.1]">
-            <span
-              className="serif"
-              style={{ fontSize: 20, letterSpacing: "-0.01em", color: "var(--ink)" }}
-            >
-              OpsAdvisor
-            </span>
-            <span className="uppercase-mono hidden md:block" style={{ fontSize: 10, letterSpacing: "0.16em" }}>
-              {PRODUCT_SUBTITLE}
-            </span>
-          </div>
-        </button>
-
-        {/* Right — model badge */}
-        <nav className="flex shrink-0 items-center gap-7">
-          {showNav && (
-            <>
-              <a
-                href="#process"
-                className="uppercase-mono hidden lg:block"
-                style={{ textDecoration: "none", color: "var(--ink-3)", fontSize: 11, letterSpacing: "0.12em", borderBottom: "1px solid transparent", paddingBottom: 1, transition: "color 160ms ease, border-color 160ms ease" }}
-                onMouseEnter={e => { e.currentTarget.style.color = "var(--ink)"; e.currentTarget.style.borderBottomColor = "var(--ink)"; }}
-                onMouseLeave={e => { e.currentTarget.style.color = "var(--ink-3)"; e.currentTarget.style.borderBottomColor = "transparent"; }}
-              >
-                Process
-              </a>
-              <a
-                href="#cases"
-                className="uppercase-mono hidden lg:block"
-                style={{ textDecoration: "none", color: "var(--ink-3)", fontSize: 11, letterSpacing: "0.12em", borderBottom: "1px solid transparent", paddingBottom: 1, transition: "color 160ms ease, border-color 160ms ease" }}
-                onMouseEnter={e => { e.currentTarget.style.color = "var(--ink)"; e.currentTarget.style.borderBottomColor = "var(--ink)"; }}
-                onMouseLeave={e => { e.currentTarget.style.color = "var(--ink-3)"; e.currentTarget.style.borderBottomColor = "transparent"; }}
-              >
-                Cases
-              </a>
-            </>
-          )}
-          <span
-            className="uppercase-mono inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1"
-            style={{
-              fontSize: 11,
-              letterSpacing: "0.10em",
-              borderColor: "var(--line)",
-              color: "var(--ink-3)",
-            }}
-          >
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ background: "var(--moss)" }}
-            />
-            {MODEL_LABEL}
-          </span>
-        </nav>
+    <header className="oa-header" onKeyDown={event => {
+      if (menu && event.key === "Escape") { setMenu(false); toggle.current?.focus(); }
+    }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenu(false); }}>
+      <div className="oa-width oa-topline">
+        {onLogo ? <button onClick={onLogo} className="oa-logo" type="button" aria-label="OpsAdvisor home">{identity}</button>
+          : <a className="oa-logo" href={showNav ? "#top" : "/"} onClick={() => setMenu(false)}>{identity}</a>}
+        {showNav && (
+          <nav aria-label="Main navigation" id="oa-menu" className="oa-nav" data-open={menu} onClick={() => setMenu(false)}>
+            <a ref={firstLink} href="#process">How it works</a>
+            <a href="#cases">Examples</a>
+            <a href="/privacy">Privacy</a>
+          </nav>
+        )}
+        {showNav && onStart ? <>
+          <button className="oa-button oa-small" type="button" onClick={() => { setMenu(false); onStart(); }}>
+            Start assessment
+          </button>
+          <button type="button" ref={toggle} className="oa-menu-toggle" aria-label={menu ? "Close menu" : "Open menu"}
+            aria-expanded={menu} aria-controls="oa-menu" onClick={() => setMenu(!menu)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d={menu ? "M5 5l14 14M19 5 5 19" : "M3 7h18M3 12h18M3 17h18"}/>
+            </svg>
+          </button>
+        </> : intake ? <a href="/privacy" target="_blank" rel="noopener noreferrer" className="oa-exit">Privacy policy <span aria-hidden="true">↗</span></a>
+          : onLogo ? <button type="button" onClick={onLogo} className="oa-exit">Back to home</button>
+          : <a href="/" className="oa-exit">Back to home</a>}
       </div>
     </header>
   );

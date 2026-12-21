@@ -9,35 +9,35 @@
   --mono:  var(--font-mono),  'JetBrains Mono', ui-monospace, Menlo, monospace;
 }
 
-/* ─── Editorial palette ─────────────────────────────────────── */
+/* ─── Workspace palette ─────────────────────────────────────── */
 :root {
-  --paper:       #F6F3EC;
-  --paper-2:     #EFEAE0;
-  --surface:     #FBFAF6;
-  --ink:         #1A1714;
-  --ink-2:       #4A413A;
-  --ink-3:       #8B7F73;
-  --ink-4:       #B8AC9D;
-  --line:        #DAD2C2;
-  --line-soft:   #E8E1D2;
-  --accent:      #B8472A;
-  --accent-2:    #8E3416;
-  --accent-soft: #F0E1D6;
-  --ochre:       #B8893A;
-  --moss:        #5C6E3F;
-  --rust:        #8E3416;
-  --bone:        #ECE5D5;
-  --shadow:      0 2px 4px rgba(26,23,20,.03), 0 8px 24px -6px rgba(26,23,20,.09);
-  --shadow-lift: 0 2px 4px rgba(26,23,20,.04), 0 16px 40px -10px rgba(26,23,20,.15);
-  --shadow-warm: 0 2px 4px rgba(26,23,20,.03), 0 10px 32px -8px rgba(184,71,42,.10);
+  --paper:       #F4F7FB;
+  --paper-2:     #EBF0F7;
+  --surface:     #FFFFFF;
+  --ink:         #112339;
+  --ink-2:       #40546C;
+  --ink-3:       #596D83;
+  --ink-4:       #778AA1;
+  --line:        #D7E0EB;
+  --line-soft:   #E5EBF3;
+  --accent:      #245ADE;
+  --accent-2:    #1945AF;
+  --accent-soft: #EAF1FF;
+  --accent-border: #C2D4FF;
+  --ochre:       #AA6519;
+  --moss:        #087966;
+  --rust:        #B94334;
+  --bone:        #E7EEF7;
+  --shadow:      0 2px 4px rgba(24,47,78,.03), 0 8px 24px -6px rgba(24,47,78,.09);
+  --shadow-lift: 0 2px 4px rgba(24,47,78,.04), 0 16px 40px -10px rgba(24,47,78,.15);
+  --shadow-warm: 0 2px 4px rgba(24,47,78,.03), 0 10px 32px -8px rgba(36,90,222,.10);
   --radius:      10px;
-  --radius-card: 16px;
+  --radius-card: 14px;
   color-scheme:  light;
 }
 
 /* ─── Base ───────────────────────────────────────────────────── */
 html {
-  zoom: 1.15;
   scroll-behavior: smooth;
 }
 
@@ -72,7 +72,7 @@ body {
   /* Subtle inner shadow for input wells — makes inputs feel inset
      against the page so the eye finds them quickly. */
   .shadow-inner-soft {
-    box-shadow: inset 0 1px 2px rgba(26, 23, 20, 0.06);
+    box-shadow: inset 0 1px 2px rgba(24,47,78, 0.06);
   }
 
   .eyebrow {
@@ -82,7 +82,7 @@ body {
   }
   .eyebrow-accent { color: var(--accent); }
 
-  .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; }
+  .serif { font-family: var(--serif); font-weight: 550; letter-spacing: -0.01em; }
   .mono  { font-family: var(--mono); }
 
   .uppercase-mono {

@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { IntakeBriefCard } from "./IntakeBriefCard";
 import { IntakeBriefEditor } from "./IntakeBriefEditor";
+import { DataPrivacyDisclaimer } from "./DataPrivacyDisclaimer";
 import { AnalysisResults } from "./AnalysisResults";
-import { PlaceholderResults } from "./PlaceholderResults";
 import type { PipelineAnalysis } from "@/lib/analyzePipeline";
 import type { GeneratedOutputPayload } from "@/lib/outputTypes";
 import type { PipelineLog } from "@/lib/pipelinePhases";
@@ -72,6 +72,10 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
   const [phases, setPhases]         = useState<PhaseState[]>(PIPELINE_PHASES);
   const [result, setResult]         = useState<AnalysisResponse | null>(null);
   const [errorMsg, setErrorMsg]     = useState("");
+  const errorNotice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (state === "error") errorNotice.current?.scrollIntoView({ block: "nearest" });
+  }, [state, errorMsg]);
   const [completedAt, setCompletedAt] = useState("");
   const [briefOpen, setBriefOpen]   = useState(false);
   const [runStartMs, setRunStartMs] = useState<number | null>(null);
@@ -223,7 +227,7 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
       if (!customBrief.painPoint.trim())    missing.push("pain point");
       if (!customBrief.successMetric.trim()) missing.push("success metric");
       if (missing.length > 0) {
-        setErrorMsg(`Please fill in: ${missing.join(", ")}. These feed the analysis prompt.`);
+        setErrorMsg(`Complete the ${missing.join(", ")} fields in your brief before running the analysis.`);
         setState("error");
         return;
       }
@@ -346,17 +350,18 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
             setCompletedAt(new Date().toLocaleTimeString());
             setTotalDurationMs(Date.now() - startMs);
             setState("done");
+            return;
           } else if (eventType === "error") {
             setErrorMsg((parsed.message as string) || "Analysis failed.");
             setState("error");
-            setBriefOpen(true);
+            return;
           }
         }
 
         if (data.status === "done" || data.status === "error") {
           // Belt-and-suspenders: if events array somehow didn't carry the
           // terminal marker, fall back to the structured fields.
-          if (data.status === "done" && !result && data.generated) {
+          if (data.status === "done" && data.generated) {
             setResult({
               analysis: undefined,
               generated: data.generated,
@@ -366,10 +371,9 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
             setCompletedAt(new Date().toLocaleTimeString());
             setTotalDurationMs(Date.now() - startMs);
             setState("done");
-          } else if (data.status === "error" && data.errorMessage) {
-            setErrorMsg(data.errorMessage);
+          } else {
+            setErrorMsg(data.errorMessage || "No report was returned. Please try again.");
             setState("error");
-            setBriefOpen(true);
           }
           terminalSeen = true;
         }
@@ -377,7 +381,6 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
       setState("error");
-      setBriefOpen(true);
     }
   }
 
@@ -707,7 +710,7 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
     if (isRunning) return;
     setMode(next);
     setErrorMsg("");
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 
     if (next === "demo") {
       // Auto-load pre-generated demo result, same as instantDemo path
@@ -747,178 +750,112 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
     }
   }
 
+  const sample = isDone && result?.usedFallback;
+  const phaseList = (
+    <ol className="runner-phases">
+      {phases.map((p) => <PhaseRow key={p.phase} phase={p} />)}
+    </ol>
+  );
+
   return (
     <>
-      {/* Case-source toggle — always visible for easy switching between demo and custom modes */}
-      <CaseModeToggle
-        mode={mode}
-        onChange={handleModeChange}
-        disabled={isRunning}
-        onCopyFromDemo={() => setCustomBrief(brief)}
-        showCopyFromDemo={mode === "custom"}
-      />
-
-      {/* Demo context — grounding one-liner shown when instant demo is active */}
-      {instantDemo && mode === "demo" && (
-        <p className="text-[13px] text-ink-muted">
-          <span className="font-medium text-ink">Demo case</span>
-          {": Meridian Professional Services, a professional services team with 120 inbound leads and an inconsistent follow-up problem."}
-        </p>
-      )}
-
-      {/* Intake brief — hidden in instant demo (pre-generated) until user explicitly opens it */}
-      {!(instantDemo && result?.usedFallback && !briefOpen) && (
-        briefOpen ? (
-          mode === "demo"
-            ? <IntakeBriefCard brief={brief} onClose={() => setBriefOpen(false)} />
-            : <IntakeBriefEditor
-                brief={customBrief}
-                processNote={customNote}
-                onBriefChange={setCustomBrief}
-                onProcessNoteChange={setCustomNote}
-                disabled={isRunning}
-                onClose={() => setBriefOpen(false)}
-              />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setBriefOpen(true)}
-            className="flex w-full items-center justify-between rounded-card border border-line bg-surface px-6 py-3 text-sm shadow-card transition hover:bg-canvas"
-          >
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-ink">{activeBrief.businessName || "Custom case"}</span>
-              <span className="text-ink-muted">·</span>
-              <span className="text-ink-soft">{activeBrief.workflowName || "-"}</span>
-            </div>
-            <span className="text-xs font-medium text-accent">Show intake brief ↓</span>
-          </button>
-        )
-      )}
-
-      {/* Run Analysis */}
-      <section
-        aria-labelledby="run-heading"
-        className="rounded-card border border-line bg-surface shadow-card"
-      >
-        <div className="flex flex-col gap-4 px-6 py-5 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0">
-            <h2 id="run-heading" className="text-base font-semibold text-ink">Run analysis</h2>
-            <p className="mt-1 text-sm text-ink-soft">
-              {mode === "demo"
-                ? result?.usedFallback
-                  ? "Showing a pre-generated result. Click \"Re-run live\" for a fresh AI analysis."
-                  : "Runs the demo intake brief against the included pipeline dataset and process note."
-                : "Runs your intake brief, uploaded files, and any database query results through the DMAIC pipeline."}
-            </p>
+      <div className="oa-runner">
+        <div className="runner-source">
+          <div role="group" aria-label="Analysis source" className="runner-switch">
+            {(["demo", "custom"] as const).map((source) => (
+              <button key={source} type="button" aria-pressed={mode === source} disabled={isRunning}
+                onClick={() => { if (source !== mode) handleModeChange(source); }}>
+                {source === "demo" ? "Demo case" : "My workflow"}
+              </button>
+            ))}
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {isDone && completedAt && (
-              <span className="text-xs text-ink-muted">
-                Complete · {completedAt}
-                {result?.usedFallback === true && (
-                  <span className="ml-1.5 rounded border border-line px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
-                    pre-generated
-                  </span>
-                )}
-              </span>
+          <div className="runner-links">
+            {mode === "custom" && briefOpen && (
+              <button type="button" onClick={() => setCustomBrief(brief)} disabled={isRunning}>Use demo values</button>
             )}
-            {state === "error" && (
-              <span className="text-xs font-medium text-red-500">
-                {errorMsg && errorMsg.length < 80 ? errorMsg : "Failed. See details below"}
-              </span>
-            )}
-            {!isRunning && !briefOpen && isDone && !result?.usedFallback && (
-              <button
-                type="button"
-                onClick={() => setBriefOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-4 py-2 text-[13px] font-medium text-ink-muted transition hover:text-ink"
-              >
-                Edit brief
+            {!briefOpen && (
+              <button type="button" onClick={() => setBriefOpen(true)}>
+                <RunnerIcon name="brief" />{mode === "demo" || isRunning ? "View brief" : "Edit brief"}
               </button>
             )}
-            {onRestart && !isRunning && isDone && !result?.usedFallback && (
-              <button
-                type="button"
-                onClick={onRestart}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-4 py-2 text-[13px] font-medium text-ink-muted transition hover:text-ink"
-              >
-                ← New analysis
-              </button>
+            {onRestart && isDone && !result?.usedFallback && (
+              <button type="button" onClick={onRestart}>New analysis</button>
             )}
-            {isDone && (
-              <>
-                <button
-                  type="button"
-                  onClick={handleCopyReport}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-4 py-2 text-[13px] font-medium text-ink transition hover:bg-surface"
-                >
-                  {copied ? "Copied!" : "Copy report"}
-                </button>
-                <SaveReportMenu
-                  open={saveMenuOpen}
-                  onOpenChange={setSaveMenuOpen}
-                  onSelect={handleSaveReport}
-                  saved={downloaded}
-                />
-              </>
-            )}
-            <button
-              type="button"
-              onClick={handleRunAnalysis}
-              disabled={isRunning}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-[13px] font-semibold text-white shadow-btn transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isRunning ? getRunningMessage() : isDone ? (result?.usedFallback ? "Re-run live" : "Re-run") : "Run Analysis"}
-            </button>
           </div>
         </div>
 
-        {/* Phase progress — hidden in instant demo pre-generated state */}
-        {(isRunning || isDone) && !(instantDemo && result?.usedFallback) && (
-          <div className="border-t border-line px-6 py-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {/* Phases: takes up 2 columns on desktop, full width on mobile */}
-              <div className="md:col-span-2">
-                <ol className="flex flex-col gap-3">
-                  {phases.map((p) => <PhaseRow key={p.phase} phase={p} />)}
-                </ol>
-              </div>
-              {/* Sidebar: shows what we're analyzing */}
-              {isRunning && (
-                <div className="md:col-span-1">
-                  <AnalysisContextSidebar brief={activeBrief} isRunning={isRunning} />
-                </div>
-              )}
+        {briefOpen && (
+          <div className="runner-brief">
+            {mode === "demo"
+              ? <IntakeBriefCard brief={brief} onClose={() => setBriefOpen(false)} />
+              : <>
+                  <DataPrivacyDisclaimer />
+                  <IntakeBriefEditor
+                    brief={customBrief}
+                    processNote={customNote}
+                    onBriefChange={setCustomBrief}
+                    onProcessNoteChange={setCustomNote}
+                    disabled={isRunning}
+                    onClose={() => setBriefOpen(false)}
+                  />
+                </>}
+          </div>
+        )}
+
+        <section aria-labelledby="run-heading" className="runner-panel">
+          <div className="runner-bar">
+            <div className="runner-heading">
+              <p className="runner-status" role="status">
+                {isRunning ? getRunningMessage()
+                  : sample ? "Sample report"
+                  : isDone ? "Analysis complete"
+                  : state === "error" ? "Analysis stopped" : "Workflow analysis"}
+              </p>
+              <h1 id="run-heading">{mode === "demo" || sample ? "Lead follow-up and conversion" : activeBrief.workflowName || "Your workflow"}</h1>
+              <p className="runner-meta">
+                {mode === "demo" || sample ? <>{brief.businessName} · 120 inbound leads</>
+                  : activeBrief.businessName || "Describe your workflow in the brief to get started."}
+              </p>
             </div>
-
-            {/* Run summary — shown after completion */}
-            {isDone && totalDurationMs !== null && (
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-canvas px-4 py-2.5">
-                <StatPill label="Opus 4.7 calls" value="3" />
-                <div className="hidden h-3 w-px bg-line sm:block" />
-                <StatPill label="Total duration" value={formatDuration(totalDurationMs)} />
-                <div className="hidden h-3 w-px bg-line sm:block" />
-                <StatPill label="Phases" value="Define · Measure & Analyze · Improve & Control" />
-              </div>
-            )}
+            <div className="runner-tools">
+              {isDone && <>
+                <button type="button" className="runner-btn" onClick={handleCopyReport} aria-label={copied ? "Report copied" : "Copy report"}>
+                  <RunnerIcon name={copied ? "check" : "copy"} />{copied ? "Copied" : "Copy"}
+                </button>
+                <SaveReportMenu open={saveMenuOpen} onOpenChange={setSaveMenuOpen} onSelect={handleSaveReport} saved={downloaded} />
+              </>}
+              <button type="button" onClick={handleRunAnalysis} disabled={isRunning} className="runner-btn runner-primary">
+                <RunnerIcon name={isDone || isRunning ? "refresh" : "play"} />
+                {isRunning ? "Running…" : isDone ? (result?.usedFallback ? "Re-run live" : "Re-run") : state === "error" ? "Try again" : "Run analysis"}
+              </button>
+            </div>
           </div>
-        )}
 
-        {state === "error" && errorMsg && (
-          <div className="border-t border-red-100 bg-red-50 px-6 py-3 text-xs leading-relaxed text-red-600">
-            {errorMsg}
-          </div>
-        )}
-      </section>
-
-      {/* Results divider */}
-      <div className="flex items-center gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Results</span>
-        <div className="h-px flex-1 bg-line" />
-        {isDone && completedAt && (
-          <span className="text-[11px] text-ink-muted">Generated {completedAt}</span>
-        )}
+          {state === "error" && errorMsg && (
+            <p ref={errorNotice} role="alert" className="border-t border-red-100 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-700">
+              {errorMsg}
+            </p>
+          )}
+          {mode === "custom" && !briefOpen && !isRunning && !isDone && (
+            <WorkflowReview brief={customBrief} note={customNote} />
+          )}
+          {isRunning && (
+            <div className="runner-progress">
+              {phaseList}
+              <AnalysisContextSidebar brief={activeBrief} />
+            </div>
+          )}
+          {isDone && !result?.usedFallback && (
+            <details className="runner-history">
+              <summary>
+                Analysis steps
+                {totalDurationMs !== null && <span> · {formatDuration(totalDurationMs)}</span>}
+                {completedAt && <span> · {completedAt}</span>}
+              </summary>
+              {phaseList}
+            </details>
+          )}
+        </section>
       </div>
 
       {emailModalOpen && (
@@ -943,16 +880,38 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
           reportSaved={downloaded}
           reportEmailed={emailSent}
         />
-      ) : (
-        <PlaceholderResults />
-      )}
+      ) : null}
     </>
   );
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function AnalysisContextSidebar({ brief, isRunning }: { brief: IntakeBrief; isRunning: boolean }) {
+function WorkflowReview({ brief, note }: { brief: IntakeBrief; note: string }) {
+  return (
+    <div className="runner-review">
+      <h2>Review your inputs</h2>
+      <dl>
+        <div><dt>Problem</dt><dd>{brief.painPoint || "Add the problem in Edit brief."}</dd></div>
+        <div><dt>Success measure</dt><dd>{brief.successMetric || "Add a success measure in Edit brief."}</dd></div>
+      </dl>
+      {brief.currentStages.length > 0 && (
+        <ol aria-label="Workflow stages">
+          {brief.currentStages.map((stage, index) => (
+            <li key={index}><span>{index + 1}</span>{stage}</li>
+          ))}
+        </ol>
+      )}
+      {note.trim() && <details>
+        <summary>Process notes and supporting data</summary>
+        <pre tabIndex={0}>{note}</pre>
+      </details>}
+      <DataPrivacyDisclaimer />
+    </div>
+  );
+}
+
+function AnalysisContextSidebar({ brief }: { brief: IntakeBrief }) {
   return (
     <div className="animate-slide-in-right rounded-lg border border-line bg-canvas px-4 py-3">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-3">
@@ -989,79 +948,26 @@ function AnalysisContextSidebar({ brief, isRunning }: { brief: IntakeBrief; isRu
             </div>
           </div>
         )}
-        {isRunning && (
-          <div className="mt-1 pt-2.5 border-t border-line">
-            <div className="text-[10px] text-ink-soft italic">
-              Analyzing workflow patterns, timing, and bottlenecks across your data…
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
 }
 
-function StatPill({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-1.5 text-[11px]">
-      <span className="text-ink-muted">{label}</span>
-      <span className="font-semibold text-ink">{value}</span>
-    </div>
-  );
-}
+const runnerPaths = {
+  brief: "M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6m-6 4h4",
+  copy: "M9 9h11v12H9z M15 6V3H4v12h2",
+  check: "m5 12 4 4L19 6",
+  save: "M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4",
+  refresh: "M20 5v6h-6 M20 11a8 8 0 1 0-2 7",
+  play: "M6 4v16l13-8z",
+};
 
-function CaseModeToggle({
-  mode, onChange, disabled, onCopyFromDemo, showCopyFromDemo,
-}: {
-  mode: CaseMode;
-  onChange: (next: CaseMode) => void;
-  disabled: boolean;
-  onCopyFromDemo: () => void;
-  showCopyFromDemo: boolean;
-}) {
+function RunnerIcon({ name }: { name: keyof typeof runnerPaths }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card">
-      <div className="flex items-center gap-3">
-        <span className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">Source</span>
-        <div role="tablist" aria-label="Analysis source" className="inline-flex rounded-md border border-line bg-canvas p-0.5">
-          <ToggleTab active={mode === "demo"}   onClick={() => onChange("demo")}   disabled={disabled}>Demo case</ToggleTab>
-          <ToggleTab active={mode === "custom"} onClick={() => onChange("custom")} disabled={disabled}>My workflow</ToggleTab>
-        </div>
-      </div>
-      {showCopyFromDemo && (
-        <button
-          type="button"
-          onClick={onCopyFromDemo}
-          disabled={disabled}
-          className="text-[12px] font-medium text-accent transition hover:text-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Copy demo values as a starting point →
-        </button>
-      )}
-    </div>
-  );
-}
-
-function ToggleTab({
-  active, onClick, disabled, children,
-}: {
-  active: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      disabled={disabled}
-      className={[
-        "rounded px-3 py-1 text-[12px] font-medium transition",
-        active ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink",
-        disabled ? "cursor-not-allowed opacity-50" : "",
-      ].join(" ")}
-    >
-      {children}
-    </button>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={runnerPaths[name]} />
+    </svg>
   );
 }
 
@@ -1123,18 +1029,20 @@ function PhaseRow({ phase }: { phase: PhaseState }) {
   const showPatienceMsg = status === "running" && elapsedSec > 45;
 
   return (
-    <li className="flex items-start gap-3">
+    <li className="flex items-start gap-3" aria-current={status === "running" ? "step" : undefined}>
+      <span className="sr-only">{status}</span>
       <div className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
         {status === "pending" && <span aria-hidden className="block h-3 w-3 rounded-full border border-ink-muted/30" />}
         {status === "running" && <span aria-hidden className="block h-3 w-3 animate-pulse rounded-full bg-accent" />}
-        {status === "done"    && <span aria-hidden className="block h-3 w-3 rounded-full bg-accent" />}
+        {status === "done" && <span className="text-moss"><RunnerIcon name="check" /></span>}
       </div>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className={["text-[13px] font-medium leading-snug", status === "pending" ? "text-ink-muted/50" : "text-ink"].join(" ")}>
+          <p className={["text-[13px] font-medium leading-snug", status === "pending" ? "text-ink-muted" : "text-ink"].join(" ")}>
             {label}
           </p>
+          {status === "running" && <span className="font-mono text-xs text-accent">{formatDuration(elapsedSec * 1000)}</span>}
         </div>
 
         {status === "done" && summary && (
@@ -1150,7 +1058,7 @@ function PhaseRow({ phase }: { phase: PhaseState }) {
         )}
         {showPatienceMsg && (
           <p className="mt-2 text-[11px] leading-relaxed text-ink-muted italic">
-            This step involves deep pattern analysis. Still untangling findings…
+            This step is taking longer. Keep this tab open while it finishes.
           </p>
         )}
       </div>
@@ -1227,15 +1135,17 @@ function EmailModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="email-modal-heading"
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
+        onKeyDown={(event) => { if (event.key === "Escape" && state !== "sending") onClose(); }}
+        onClick={(event) => { if (event.target === event.currentTarget && state !== "sending") onClose(); }}
       >
-        <div className="w-full max-w-sm rounded-card border border-line bg-surface shadow-card-lg">
+        <div className="my-auto w-full max-w-sm rounded-card border border-line bg-surface shadow-card-lg">
           <div className="border-b border-line px-6 py-4">
             <h2 id="email-modal-heading" className="text-[15px] font-semibold text-ink">
               Email this report
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-muted">
-              We'll send a full PDF-quality report to your inbox.
+              Enter the address where you’d like to receive the full report.
             </p>
           </div>
 
@@ -1243,7 +1153,7 @@ function EmailModal({
             <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-xl">✓</div>
               <p className="text-[14px] font-medium text-ink">Report sent!</p>
-              <p className="text-[13px] text-ink-muted">Check your inbox — it should arrive within a minute.</p>
+              <p className="text-[13px] text-ink-muted">Check your inbox for the report.</p>
               <button
                 type="button"
                 onClick={onClose}
@@ -1275,7 +1185,7 @@ function EmailModal({
                   <p className="text-[12px] text-red-500">{errorMsg}</p>
                 )}
               </div>
-              <div className="flex items-center justify-end gap-3">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={onClose}
@@ -1314,19 +1224,26 @@ function SaveReportMenu({
   saved: boolean;
 }) {
   const items: Array<{ format: "docx" | "pdf" | "txt"; label: string; sub: string }> = [
-    { format: "docx", label: "Word document",    sub: ".docx, editable in Word, Pages, Google Docs" },
-    { format: "pdf",  label: "PDF",              sub: ".pdf, opens print dialog (Save as PDF)" },
+    { format: "docx", label: "Word document", sub: "Download an editable .docx" },
+    { format: "pdf", label: "PDF", sub: "Choose Save as PDF when printing" },
   ];
 
   return (
-    <div className="relative">
+    <div className="runner-save" onKeyDown={event => {
+      if (open && event.key === "Escape") {
+        onOpenChange(false);
+        event.currentTarget.querySelector("button")?.focus();
+      }
+    }}>
       <button
         type="button"
         onClick={() => onOpenChange(!open)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas px-4 py-2 text-[13px] font-medium text-ink transition hover:bg-surface"
+        className="runner-btn"
+        aria-label={saved ? "Report saved" : "Save report"}
+        aria-expanded={open}
       >
-        {saved ? "Saved!" : "Save report"}
-        <span aria-hidden className="text-[10px] text-ink-muted">▾</span>
+        <RunnerIcon name={saved ? "check" : "save"} />{saved ? "Saved" : "Save"}
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="m2 4 4 4 4-4" /></svg>
       </button>
 
       {open && (
@@ -1336,17 +1253,16 @@ function SaveReportMenu({
             type="button"
             aria-label="Close menu"
             onClick={() => onOpenChange(false)}
+            tabIndex={-1}
             className="fixed inset-0 z-10 cursor-default"
           />
           <div
-            role="menu"
-            className="absolute right-0 top-full z-20 mt-1.5 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-line bg-surface shadow-card"
+            className="runner-download absolute right-0 top-full z-20 mt-1.5 overflow-hidden rounded-lg border border-line bg-surface shadow-card-lg"
           >
             {items.map((item) => (
               <button
                 key={item.format}
                 type="button"
-                role="menuitem"
                 onClick={() => onSelect(item.format)}
                 className="flex w-full flex-col items-start gap-0.5 border-b border-line px-4 py-3 text-left transition last:border-0 hover:bg-canvas"
               >

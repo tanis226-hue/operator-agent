@@ -2,136 +2,49 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
 export const metadata = {
-  title: "Privacy Policy | OpsAdvisor",
-  description: "OpsAdvisor privacy policy and data handling practices",
+  title: "Privacy policy | OpsAdvisor",
+  description: "How OpsAdvisor processes workflow data, reports and contact information.",
 };
+
+const sections = [
+  {
+    title: "What you submit",
+    copy: "OpsAdvisor uses your workflow brief, notes and supporting data to identify bottlenecks and recommend improvements. Live analysis sends this information to Anthropic for processing with Claude. The sample report uses example data and opens without a live analysis.",
+  },
+  {
+    title: "Files and databases",
+    copy: "If you connect a database, OpsAdvisor uses the connection details to run your query. A cloud file link lets OpsAdvisor retrieve the file contents. Review the results before adding them to a brief. Use a read-only database account and remove personal details, passwords and other sensitive information from your inputs.",
+  },
+  {
+    title: "Where your work is saved",
+    copy: "This tab uses browser session storage to restore your progress, submitted brief and report after a refresh. The server also stores job inputs, progress and results to run the analysis in the background. The Netlify deployment uses Netlify Blobs for this storage. Closing the tab or starting over does not delete server records.",
+  },
+  {
+    title: "Email and the waitlist",
+    copy: "If you request a report by email or join the waitlist, OpsAdvisor uses Resend to handle your request. Your address may be added to a contact list and shared with the site owner. Report notifications to the owner can include your business and workflow names. A successful waitlist signup also saves your email address and signup time in this browser’s local storage.",
+  },
+];
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-canvas">
       <Header />
-
-      <main className="mx-auto max-w-shell px-12 py-16">
-        <div className="max-w-2xl">
-          <h1 className="text-4xl font-serif mb-2" style={{ color: "var(--ink)" }}>
-            Privacy Policy
-          </h1>
-          <p className="text-[14px] text-ink-2 mb-8">
-            Last updated: April 26, 2026
+      <main className="oa-privacy">
+        <div className="max-w-2xl mx-auto">
+          <h1 className="text-4xl font-semibold tracking-tight mb-2">Privacy policy</h1>
+          <p className="text-sm text-ink-muted mb-8">Updated December 20, 2026</p>
+          {sections.map(({ title, copy }) => (
+            <section key={title} className="border-t border-line py-6">
+              <h2 className="text-xl font-semibold tracking-tight mb-2">{title}</h2>
+              <p className="text-ink-2 leading-relaxed">{copy}</p>
+            </section>
+          ))}
+          <p className="border-t border-line pt-6 text-ink-2">
+            For questions about your information, contact{" "}
+            <a className="text-accent underline underline-offset-4" href="https://zldagroup.com/about">David Tanis</a>.
           </p>
-
-          <div className="prose prose-sm max-w-none space-y-6" style={{ color: "var(--ink-2)" }}>
-            {/* Data Storage */}
-            <section>
-              <h2 className="text-xl font-semibold mb-3" style={{ color: "var(--ink)" }}>
-                🔒 We Do Not Store Your Data
-              </h2>
-              <p>
-                OpsAdvisor does <strong>not store, save, or retain</strong> any of your data, files, or database information after your analysis session ends. 
-              </p>
-              <p className="mt-3">
-                Specifically:
-              </p>
-              <ul className="list-disc list-inside space-y-2 ml-2 mt-2">
-                <li>Files you upload are processed only to generate your analysis</li>
-                <li>Database queries are executed only to retrieve the data you request</li>
-                <li>All data is held temporarily in memory during your session</li>
-                <li>Data is completely removed when you close your analysis or leave the page</li>
-                <li>No backups, logs, or archives of your data are retained</li>
-                <li>Your data is never shared with third parties</li>
-              </ul>
-            </section>
-
-            {/* Data Usage */}
-            <section className="border-t border-line pt-6">
-              <h2 className="text-xl font-semibold mb-3" style={{ color: "var(--ink)" }}>
-                📋 How We Use Your Data
-              </h2>
-              <p>
-                Your data and context are used exclusively to:
-              </p>
-              <ul className="list-disc list-inside space-y-2 ml-2 mt-3">
-                <li>Analyze your workflow and identify bottlenecks</li>
-                <li>Generate process insights and improvement recommendations</li>
-                <li>Create your customized DMAIC analysis report</li>
-              </ul>
-              <p className="mt-4 text-sm text-ink-muted">
-                We do not use your data for training, model development, or any secondary purpose.
-              </p>
-            </section>
-
-            {/* Database Security */}
-            <section className="border-t border-line pt-6">
-              <h2 className="text-xl font-semibold mb-3" style={{ color: "var(--ink)" }}>
-                🔐 Database Credentials
-              </h2>
-              <p>
-                If you connect a database to OpsAdvisor:
-              </p>
-              <ul className="list-disc list-inside space-y-2 ml-2 mt-3">
-                <li>Your credentials are transmitted securely over HTTPS</li>
-                <li>Credentials are used only once to execute your specific query</li>
-                <li><strong>Credentials are never stored</strong> on our servers or in any backup</li>
-                <li>Credentials are not logged or persisted in any form</li>
-              </ul>
-              <p className="mt-4 text-sm text-ink-muted">
-                We recommend using read-only database accounts for added security.
-              </p>
-            </section>
-
-            {/* Cloud File Links */}
-            <section className="border-t border-line pt-6">
-              <h2 className="text-xl font-semibold mb-3" style={{ color: "var(--ink)" }}>
-                🔗 Cloud File Links
-              </h2>
-              <p>
-                When you provide links to cloud files (Google Drive, SharePoint, OneDrive, etc.):
-              </p>
-              <ul className="list-disc list-inside space-y-2 ml-2 mt-3">
-                <li>We fetch and process the file contents to extract your data</li>
-                <li>The file URL is never stored or logged</li>
-                <li>Only the contents are used during your session</li>
-                <li>All content is deleted when your session ends</li>
-              </ul>
-            </section>
-
-            {/* Session Data */}
-            <section className="border-t border-line pt-6">
-              <h2 className="text-xl font-semibold mb-3" style={{ color: "var(--ink)" }}>
-                💾 Session & Technical Data
-              </h2>
-              <p>
-                Browser storage (sessionStorage) is used to preserve your progress during a single session:
-              </p>
-              <ul className="list-disc list-inside space-y-2 ml-2 mt-3">
-                <li>Session data is stored only in your browser, not on our servers</li>
-                <li>Session data is cleared when you close your browser or clear cache</li>
-                <li>We may collect basic analytics (page views, errors) for improvement purposes</li>
-              </ul>
-            </section>
-
-            {/* Contact */}
-            <section className="border-t border-line pt-6">
-              <h2 className="text-xl font-semibold mb-3" style={{ color: "var(--ink)" }}>
-                📧 Questions?
-              </h2>
-              <p>
-                If you have privacy questions or concerns about how OpsAdvisor handles your data, please reach out to{" "}
-                <a
-                  href="https://zldagroup.com/about"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: "var(--accent)", textDecoration: "underline" }}
-                >
-                  David Tanis
-                </a>
-                .
-              </p>
-            </section>
-          </div>
         </div>
       </main>
-
       <Footer muted />
     </div>
   );

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./workspace.css";
+import "./intake.css";
+import "./report.css";
+import "./runner.css";
 
 const inter = Inter({
   weight: ["300", "400", "500", "600", "700"],
@@ -19,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "OpsAdvisor",
   description:
-    "A diagnostic and control instrument for operating teams. Runs the full DMAIC loop on your business — Define, Measure, Analyze, Improve, Control.",
+    "Find bottlenecks in a workflow and get a practical improvement plan with actions, owners and measures to track.",
 };
 
 export default function RootLayout({
@@ -28,9 +32,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} min-h-screen bg-canvas text-ink antialiased`}
+        className="min-h-screen bg-canvas text-ink antialiased"
       >
         {children}
       </body>

@@ -1,11 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-  <rect width="180" height="180" rx="40" fill="#B8472A"/>
-  <text x="90" y="90"
-        text-anchor="middle"
-        dominant-baseline="central"
-        font-family="'Instrument Serif', 'Cormorant Garamond', Georgia, 'Times New Roman', serif"
-        font-style="italic"
-        font-weight="400"
-        font-size="124"
-        fill="#FBFAF6">O</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 36 36">
+<rect width="36" height="36" rx="8" fill="white"/>
+<path d="M3 11.6 16 4a4 4 0 0 1 4 0l13 7.6-15 8.7Z" fill="#245ADE"/>
+<path d="m3 17.7 5.2-3L18 20.3l9.8-5.6 5.2 3-15 8.7Z" fill="#699AFF"/>
+<path d="m3 24 5.2-3 9.8 5.5 9.8-5.5 5.2 3-13 7.6a4 4 0 0 1-4 0Z" fill="#193E94"/>
 </svg>

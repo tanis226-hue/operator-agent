@@ -9,50 +9,50 @@ const config: Config = {
     extend: {
       colors: {
         // ─── Surfaces ───────────────────────────────────────────
-        canvas:  "#F6F3EC",   // --paper  (parchment)
-        surface: "#FBFAF6",   // --surface (slightly lifted)
-        bone:    "#ECE5D5",   // --bone
+        canvas:  "#F4F7FB",   // --paper  (page)
+        surface: "#FFFFFF",
+        bone:    "#E7EEF7",   // --bone
 
         // ─── Ink / text ─────────────────────────────────────────
         ink: {
-          DEFAULT: "#1A1714", // near-black warm
-          soft:    "#4A413A", // secondary
-          muted:   "#8B7F73", // muted
-          faint:   "#B8AC9D", // placeholder / hairline
+          DEFAULT: "#112339", // primary text
+          soft:    "#40546C", // secondary
+          muted:   "#596D83", // muted
+          faint:   "#778AA1", // placeholder / hairline
         },
 
         // ─── Borders ────────────────────────────────────────────
         line: {
-          DEFAULT: "#DAD2C2",
-          soft:    "#E8E1D2",
+          DEFAULT: "#D7E0EB",
+          soft:    "#E5EBF3",
         },
 
-        // ─── Accent — deep terracotta ────────────────────────────
+        // ─── Accent — primary blue ────────────────────────────
         accent: {
-          DEFAULT: "#B8472A",
-          hover:   "#8E3416",
-          soft:    "#F7F1ED",   // very light, clean neutral
-          border:  "#DCC8BD",   // softer border
+          DEFAULT: "#245ADE",
+          hover:   "#1945AF",
+          soft:    "#EAF1FF",   // very light, clean neutral
+          border:  "#C2D4FF",   // softer border
         },
 
         // ─── Functional palette ──────────────────────────────────
         ochre: {
-          DEFAULT: "#B8893A",
-          soft:    "#F9F5E8",   // very light, clean neutral
-          border:  "#E5D9C0",   // softer border
-          ink:     "#7A5C28",   // warm amber-brown
+          DEFAULT: "#AA6519",
+          soft:    "#FFF7E6",   // very light, clean neutral
+          border:  "#F0DCB6",   // softer border
+          ink:     "#814B0D",   // amber
         },
         moss: {
-          DEFAULT: "#5C6E3F",
-          soft:    "#F3F4ED",   // very light, barely tinted
-          border:  "#D0D5C5",   // softer border
-          ink:     "#3D4A29",
+          DEFAULT: "#087966",
+          soft:    "#E8F8F3",   // very light, barely tinted
+          border:  "#AFE3D2",   // softer border
+          ink:     "#056655",
         },
         rust: {
-          DEFAULT: "#8E3416",
-          soft:    "#F9F2ED",   // very light, clean neutral
-          border:  "#E5D0C8",   // softer border
-          ink:     "#7D4535",   // warm brown, not bright red
+          DEFAULT: "#B94334",
+          soft:    "#FFF1EF",   // very light, clean neutral
+          border:  "#F4C8C2",   // softer border
+          ink:     "#993127",   // alert text
         },
       },
 
@@ -67,9 +67,9 @@ const config: Config = {
       },
 
       boxShadow: {
-        card:      "0 1px 2px rgba(26,23,20,.04), 0 6px 20px -8px rgba(26,23,20,.08)",
-        "card-lg": "0 1px 2px rgba(26,23,20,.04), 0 12px 32px -10px rgba(26,23,20,.14)",
-        btn:       "0 1px 2px rgba(26,23,20,.12)",
+        card:      "0 1px 2px rgba(24,47,78,.04), 0 6px 20px -8px rgba(24,47,78,.08)",
+        "card-lg": "0 1px 2px rgba(24,47,78,.04), 0 12px 32px -10px rgba(24,47,78,.14)",
+        btn:       "0 1px 2px rgba(24,47,78,.12)",
       },
 
       borderRadius: {

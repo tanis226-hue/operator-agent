@@ -5,7 +5,6 @@ import { MetricCard } from "./MetricCard";
 import { StageDropoffChart } from "./StageDropoffChart";
 import { OwnerComparisonChart } from "./OwnerComparisonChart";
 import { InsightStrip } from "./InsightStrip";
-import { OwnerBriefCard } from "./OwnerBriefCard";
 import { NextStepsCTA, type ReportSaveFormat } from "./NextStepsCTA";
 import type { PipelineAnalysis } from "@/lib/analyzePipeline";
 import type { GeneratedOutputPayload } from "@/lib/outputTypes";
@@ -46,6 +45,7 @@ export function AnalysisResults({
   reportEmailed,
 }: Props) {
   const {
+    ownerBrief,
     executiveSummary,
     problemDefinition,
     rootCauseAnalysis,
@@ -64,49 +64,81 @@ export function AnalysisResults({
     ? analysis.conversionNoMissedFollowup - analysis.conversionMissedFollowup
     : null;
 
+  const exposure = analysis && analysis.stalledLeads > 0
+    ? analysis.stalledLeads * analysis.avgDealValue : null;
+  const hasActions = Boolean(onCopyReport || onSaveReport || onEmailReport);
   return (
-    <div className="flex flex-col gap-5">
+    <div className="oa-report">
+      {ownerBrief && (
+        <section id="section-brief" className="oa-report-brief" aria-labelledby="brief-title" tabIndex={-1}>
+          <div className="oa-report-heading">
+            <h2 id="brief-title">Owner brief</h2>
+            {hasActions && <a href="#section-next">Share or save <span aria-hidden="true">↓</span></a>}
+          </div>
+          <div className="oa-report-finding">
+            <p>{ownerBrief.problem}</p>
+            {(exposure !== null || ownerBrief.moneyAtRisk) && (
+              <div className="oa-report-exposure">
+                <span>Revenue at risk</span>
+                {analysis && exposure !== null ? <>
+                  <strong>{new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1}).format(exposure)}</strong>
+                  <small>{analysis.stalledLeads} stalled leads × ${analysis.avgDealValue.toLocaleString("en-US")} average deal</small>
+                </> : <p>{ownerBrief.moneyAtRisk}</p>}
+              </div>
+            )}
+          </div>
+          {ownerBrief.actions.length > 0 && <div className="oa-report-priorities">
+            <h3>Priority actions</h3>
+            <ol>
+              {ownerBrief.actions.map((item, i) => (
+                <li key={i}>
+                  <span aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <p>{item.action}</p>
+                    {item.expectedLift && <small>{item.expectedLift}</small>}
+                  </div>
+                  <span>{item.when}</span>
+                </li>
+              ))}
+            </ol>
+          </div>}
+          <div className="oa-report-decision">
+            <h3>Next decision</h3>
+            <p>{ownerBrief.nextDecision}</p>
+          </div>
+        </section>
+      )}
 
-      {/* ── OWNER BRIEF (TOP) ── */}
-      <div id="section-brief" style={{ scrollMarginTop: 96 }}>
-        {generated.ownerBrief && (
-          <OwnerBriefCard ownerBrief={generated.ownerBrief} analysis={analysis} />
-        )}
-      </div>
-
-      {/* ── EXECUTIVE SUMMARY ── */}
-      <div id="section-summary" style={{ scrollMarginTop: 96 }}>
-      <PhaseCard index={0} title="Executive Summary" eyebrow="TL;DR" variant="summary">
-        <div className="flex flex-col gap-5">
-          <p className="text-[15px] font-medium leading-relaxed text-ink">
-            {executiveSummary.headlineFinding}
-          </p>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div id="section-summary" tabIndex={-1}>
+        <section aria-labelledby="phase-0-heading" className="oa-report-summary">
+          <div className="oa-report-heading">
+            <h2 id="phase-0-heading">Executive summary</h2>
+            {!ownerBrief && hasActions && <a href="#section-next">Share or save <span aria-hidden="true">↓</span></a>}
+          </div>
+          <p>{executiveSummary.headlineFinding}</p>
+          {analysis && <InsightStrip analysis={analysis} />}
+          <dl>
             {[
               ["Business impact", executiveSummary.whyItMatters],
               ["Primary cause", executiveSummary.primaryCause],
               ["First action", executiveSummary.recommendedAction],
-              ["How success will be monitored", executiveSummary.monitoringPlan],
+              ["How to monitor success", executiveSummary.monitoringPlan],
             ].map(([label, text]) => (
-              <div key={label} className="flex flex-col gap-1">
-                <span className="eyebrow">{label}</span>
-                <span className="text-[13px] leading-relaxed text-ink-soft">{text}</span>
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{text}</dd>
               </div>
             ))}
-          </div>
-        </div>
-      </PhaseCard>
+          </dl>
+        </section>
       </div>
 
-      {/* At-a-glance KPI strip — demo mode only */}
-      {analysis && <InsightStrip analysis={analysis} />}
-
       {/* ── DEFINE ── */}
-      <div id="section-define" style={{ scrollMarginTop: 96 }}>
-      <DmaicHeader phase="Define" subtitle="Clarify what problem we are solving and what success looks like" />
+      <div id="section-define" tabIndex={-1}>
+      <DmaicHeader phase="Define" />
 
       {/* 1. Problem Definition */}
-      <PhaseCard index={1} title="Problem Definition" eyebrow="Workflow & Scope">
+      <PhaseCard index={1} title="Problem Definition">
         <dl className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2"> 
           {[
             ["Workflow", problemDefinition.workflow],
@@ -125,12 +157,12 @@ export function AnalysisResults({
       </div>
 
       {/* ── MEASURE ── */}
-      <div id="section-measure" style={{ scrollMarginTop: 96 }}>
-      <DmaicHeader phase="Measure" subtitle="Quantify the current state, identify the performance gap, and compare to benchmarks" />
+      {(analysis || measureBaseline) && <div id="section-measure" tabIndex={-1}>
+      <DmaicHeader phase="Measure" />
 
       {/* 2. Baseline & KPIs */}
       {analysis ? (
-        <PhaseCard index={2} title="Baseline Performance" eyebrow="Current State">
+        <PhaseCard index={2} title="Baseline Performance">
           <div className="flex flex-col gap-5">
             <div className="grid grid-cols-2 gap-3">
               <MetricCard
@@ -174,17 +206,19 @@ export function AnalysisResults({
             <div>
               <p className="mb-2 eyebrow">Leads by stage</p>
               <StageDropoffChart data={analysis.stageDropoff} />
+              <ul className="sr-only">{analysis.stageDropoff.map((item) => <li key={item.stage}>{item.stage}, {item.count} leads</li>)}</ul>
             </div>
             {analysis.bySource.length > 1 && (
               <div>
                 <p className="mb-2 eyebrow">Conversion rate by lead source</p>
                 <OwnerComparisonChart data={analysis.bySource} baseline={analysis.conversionRate} />
+                <ul className="sr-only">{analysis.bySource.map((item) => <li key={item.label}>{item.label}, {item.conversionRate}% conversion</li>)}</ul>
               </div>
             )}
           </div>
         </PhaseCard>
       ) : measureBaseline ? (
-        <PhaseCard index={2} title="Current State & KPIs" eyebrow="KPIs & Benchmarks">
+        <PhaseCard index={2} title="Current State & KPIs">
           <div className="flex flex-col gap-4">
             {/* From your intake — surfaces the user's actual brief data in custom mode */}
             {mode === "custom" && brief && (
@@ -275,15 +309,14 @@ export function AnalysisResults({
           </div>
         </PhaseCard>
       ) : null}
-
-      </div>
+      </div>}
 
       {/* ── ANALYZE ── */}
-      <div id="section-analyze" style={{ scrollMarginTop: 96 }}>
-      <DmaicHeader phase="Analyze" subtitle="Identify the root causes and mechanisms driving failure" />
+      <div id="section-analyze" tabIndex={-1}>
+      <DmaicHeader phase="Analyze" />
 
       {/* 3. Root-Cause Analysis */}
-      <PhaseCard index={3} title="Root-Cause Analysis" eyebrow="Causes & Mechanisms">
+      <PhaseCard index={3} title="Root-Cause Analysis">
         <div className="flex flex-col gap-5">
           <div className="rounded-lg border border-line bg-canvas p-4">
             <p className="eyebrow mb-1">Top failure point</p>
@@ -304,7 +337,7 @@ export function AnalysisResults({
                       {c.rank}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <span className="font-semibold text-ink">{c.factor}</span>
                         {det && (
                           <div className="flex shrink-0 flex-col items-end gap-0.5">
@@ -388,6 +421,7 @@ export function AnalysisResults({
             <div>
               <p className="mb-2 eyebrow">Conversion rate by owner</p>
               <OwnerComparisonChart data={analysis.byOwner} baseline={analysis.conversionRate} />
+                <ul className="sr-only">{analysis.byOwner.map((item) => <li key={item.label}>{item.label}, {item.conversionRate}% conversion</li>)}</ul>
             </div>
           )}
         </div>
@@ -396,11 +430,11 @@ export function AnalysisResults({
       </div>
 
       {/* ── IMPROVE ── */}
-      <div id="section-improve" style={{ scrollMarginTop: 96 }}>
-      <DmaicHeader phase="Improve" subtitle="Specific changes and the operating procedure to make them stick" />
+      <div id="section-improve" tabIndex={-1}>
+      <DmaicHeader phase="Improve" />
 
       {/* 4. Improvement Plan (recommendation + SOP combined) */}
-      <PhaseCard index={4} title="Improvement Plan" eyebrow="Action & SOP">
+      <PhaseCard index={4} title="Improvement Plan">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <p className="eyebrow">Recommended action</p>
@@ -454,11 +488,11 @@ export function AnalysisResults({
       </div>
 
       {/* ── CONTROL ── */}
-      <div id="section-control" style={{ scrollMarginTop: 96 }}>
-      <DmaicHeader phase="Control" subtitle="Metrics, alerts, and monitoring to keep the improvement in place" />
+      <div id="section-control" tabIndex={-1}>
+      <DmaicHeader phase="Control" />
 
       {/* 5. Control System (KPIs + alerts + monitoring combined) */}
-      <PhaseCard index={5} title="Control System" eyebrow="Metrics, Alerts, Monitoring">
+      <PhaseCard index={5} title="Control System">
         <div className="flex flex-col gap-6">
 
           {/* KPIs */}
@@ -533,7 +567,7 @@ export function AnalysisResults({
       </div>
 
       {/* ── NEXT STEPS CTA CLUSTER ── */}
-      <div id="section-next" style={{ scrollMarginTop: 96 }}>
+      <div id="section-next" tabIndex={-1}>
         <NextStepsCTA
           onAnalyzeOwn={onAnalyzeOwn}
           onRestart={onRestart}
@@ -551,16 +585,8 @@ export function AnalysisResults({
   );
 }
 
-function DmaicHeader({ phase, subtitle }: { phase: string; subtitle: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 pt-4">
-      <div className="flex items-center gap-3">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-accent">{phase}</span>
-        <div className="h-px flex-1 bg-accent/25" />
-      </div>
-      <p className="text-[12px] text-ink-muted">{subtitle}</p>
-    </div>
-  );
+function DmaicHeader({ phase }: { phase: string }) {
+  return <h2 className="oa-report-phase">{phase}</h2>;
 }
 
 function ConversionBar({

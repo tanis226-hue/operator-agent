@@ -10,6 +10,16 @@ import { DataPrivacyDisclaimer } from "./DataPrivacyDisclaimer";
 
 export type { Industry } from "@/lib/intakeBrief";
 
+type Source = { name: string; size: string; content: string; kind: "file" | "db" | "cloud" };
+
+// Compose the original process-note format only at submission. Editing notes
+// or removing a source must not leave stale data in the submitted brief.
+function sourceBlock({ name, size, kind, content }: Source) {
+  if (kind === "db") return `--- DB QUERY: ${name} (${size}) ---\n${content}\n--- END DB QUERY ---`;
+  const label = kind === "cloud" ? `${name} (${size})` : name;
+  return `--- FILE: ${label} ---\n${content}\n--- END: ${name} ---`;
+}
+
 type WizardState = {
   industry: Industry | null;
   subIndustry: string | null;
@@ -17,19 +27,19 @@ type WizardState = {
   problemType: string | null;
   specificAnswers: Record<string, string>;
   context: string;
-  uploadedFiles: Array<{ name: string; size: string; content: string; kind: "file" | "db" | "cloud" }>;
+  uploadedFiles: Source[];
   // Editable seed text shown in the confirmation step. Null = use composed defaults.
   briefOverrides: Partial<IntakeBrief>;
 };
 
 // ─── Industry config ────────────────────────────────────────────────────────────
 
-const INDUSTRIES: Array<{ id: Industry; label: string; desc: string; icon: string }> = [
-  { id: "government", label: "Government",  desc: "Public sector, agencies, municipalities", icon: "🏛️" },
-  { id: "business",   label: "Business",    desc: "B2B, B2C, startups, enterprises",         icon: "🏢" },
-  { id: "education",  label: "Education",   desc: "Schools, universities, EdTech",            icon: "🎓" },
-  { id: "healthcare", label: "Healthcare",  desc: "Providers, payers, health tech",           icon: "🏥" },
-  { id: "other",      label: "Other",       desc: "Non-profit, research, and more",           icon: "💡" },
+const INDUSTRIES: Array<{ id: Industry; label: string; desc: string }> = [
+  { id: "government", label: "Government",  desc: "Public sector, agencies, municipalities" },
+  { id: "business",   label: "Business",    desc: "B2B, B2C, startups, enterprises" },
+  { id: "education",  label: "Education",   desc: "Schools, universities, EdTech" },
+  { id: "healthcare", label: "Healthcare",  desc: "Providers, payers, health tech" },
+  { id: "other",      label: "Other",       desc: "Non-profit, research, and more" },
 ];
 
 const BUSINESS_SUBTYPES: Array<{ id: string; label: string; desc: string }> = [
@@ -84,7 +94,6 @@ type ProblemConfig = {
   id: string;
   label: string;
   desc: string;
-  icon: string;
   workflowName: string;
   painPoint: string;
   successMetric: string;
@@ -101,7 +110,7 @@ type ProblemConfig = {
 // ── Business problems ──────────────────────────────────────────────────────────
 const BUSINESS_PROBLEMS: ProblemConfig[] = [
   {
-    id: "sales", label: "Sales & Lead Conversion", desc: "Leads not converting, slow follow-up", icon: "📈",
+    id: "sales", label: "Sales & Lead Conversion", desc: "Leads not converting, slow follow-up",
     workflowName: "Lead Conversion Pipeline",
     painPoint: "Inbound leads are not converting to booked meetings and follow-up is inconsistent.",
     successMetric: "Increase lead-to-meeting conversion rate and reduce median first response time below SLA",
@@ -120,7 +129,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "onboarding-customer", label: "Customer Onboarding", desc: "Customers slow to activate, high drop-off", icon: "🤝",
+    id: "onboarding-customer", label: "Customer Onboarding", desc: "Customers slow to activate, high drop-off",
     workflowName: "Customer Onboarding",
     painPoint: "Customers are taking too long to reach first value and many drop off before completing onboarding.",
     successMetric: "Reduce time-to-first-value and increase onboarding completion rate above 80%",
@@ -139,7 +148,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "support", label: "Support & Ticket Resolution", desc: "Slow resolution, SLA misses, repeat issues", icon: "🎫",
+    id: "support", label: "Support & Ticket Resolution", desc: "Slow resolution, SLA misses, repeat issues",
     workflowName: "Support Ticket Resolution",
     painPoint: "Support tickets are taking too long to resolve, SLAs are being missed, and the same issues keep recurring.",
     successMetric: "Hit SLA targets on 90%+ of tickets and reduce repeat contact rate",
@@ -158,7 +167,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "approvals", label: "Contracts & Approvals", desc: "Deals stalling, slow review cycles", icon: "📋",
+    id: "approvals", label: "Contracts & Approvals", desc: "Deals stalling, slow review cycles",
     workflowName: "Contract Approval Workflow",
     painPoint: "Contracts and approvals are getting stuck in review, slowing deal closures and creating friction.",
     successMetric: "Reduce average contract cycle time and eliminate stalls in the approval chain",
@@ -177,7 +186,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "onboarding-employee", label: "HR & Employee Onboarding", desc: "New hires slow to ramp, early attrition", icon: "👥",
+    id: "onboarding-employee", label: "HR & Employee Onboarding", desc: "New hires slow to ramp, early attrition",
     workflowName: "Employee Onboarding",
     painPoint: "New employees are taking too long to become productive and early satisfaction scores are low.",
     successMetric: "Reduce time-to-productivity and improve new hire satisfaction at 30/60/90 days",
@@ -196,7 +205,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "operations", label: "Operations & Fulfillment", desc: "Work getting stuck, missed deadlines", icon: "⚙️",
+    id: "operations", label: "Operations & Fulfillment", desc: "Work getting stuck, missed deadlines",
     workflowName: "Operations Workflow",
     painPoint: "Work items are getting stuck in the pipeline, deadlines are being missed, and throughput is inconsistent.",
     successMetric: "Increase on-time delivery rate and reduce average cycle time per work item",
@@ -215,7 +224,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "compliance", label: "Compliance & Reporting", desc: "Missed deadlines, rework, audit risk", icon: "📊",
+    id: "compliance", label: "Compliance & Reporting", desc: "Missed deadlines, rework, audit risk",
     workflowName: "Compliance Reporting Process",
     painPoint: "Compliance reports are late, contain errors, and require significant rework before submission.",
     successMetric: "Achieve 100% on-time submission with zero material errors",
@@ -234,7 +243,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "other", label: "Something else", desc: "Describe your own workflow", icon: "💡",
+    id: "other", label: "Something else", desc: "Describe your own workflow",
     workflowName: "Custom Workflow", painPoint: "", successMetric: "", slaConstraint: "",
     stages: ["Start", "In Progress", "Review", "Complete"],
     qualifiedDef: "A qualified work item as defined by the business", suspectedStage: "", frustration: "",
@@ -252,7 +261,7 @@ const BUSINESS_PROBLEMS: ProblemConfig[] = [
 // ── Government problems ────────────────────────────────────────────────────────
 const GOVERNMENT_PROBLEMS: ProblemConfig[] = [
   {
-    id: "procurement", label: "Procurement & Contracting", desc: "Bids stalling, slow vendor approval", icon: "🏗️",
+    id: "procurement", label: "Procurement & Contracting", desc: "Bids stalling, slow vendor approval",
     workflowName: "Public Procurement Process",
     painPoint: "Procurement cycles are too long, vendor approvals are backlogged, and the process lacks transparency.",
     successMetric: "Reduce average procurement cycle time and improve vendor response compliance",
@@ -271,7 +280,7 @@ const GOVERNMENT_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "permitting", label: "Permitting & Licensing", desc: "Applications backlogged, slow approvals", icon: "📝",
+    id: "permitting", label: "Permitting & Licensing", desc: "Applications backlogged, slow approvals",
     workflowName: "Permitting & Licensing Process",
     painPoint: "Permit and license applications are backlogged, review times are unpredictable, and applicants lack visibility.",
     successMetric: "Reduce average application processing time and clear the backlog",
@@ -290,7 +299,7 @@ const GOVERNMENT_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "constituent-services", label: "Constituent Services", desc: "Slow case resolution, frustrated residents", icon: "🏙️",
+    id: "constituent-services", label: "Constituent Services", desc: "Slow case resolution, frustrated residents",
     workflowName: "Constituent Services Workflow",
     painPoint: "Constituent requests and cases are not being resolved in a timely manner and residents lack status visibility.",
     successMetric: "Reduce average case resolution time and increase constituent satisfaction scores",
@@ -322,7 +331,7 @@ const GOVERNMENT_PROBLEMS: ProblemConfig[] = [
 // ── Education problems ─────────────────────────────────────────────────────────
 const EDUCATION_PROBLEMS: ProblemConfig[] = [
   {
-    id: "enrollment", label: "Student Enrollment & Admissions", desc: "Applications backlogged, enrollment dropping", icon: "📝",
+    id: "enrollment", label: "Student Enrollment & Admissions", desc: "Applications backlogged, enrollment dropping",
     workflowName: "Student Enrollment Process",
     painPoint: "Prospective students are dropping off during the admissions funnel and enrollment targets are being missed.",
     successMetric: "Increase enrollment yield rate and reduce time from application to enrollment confirmation",
@@ -341,7 +350,7 @@ const EDUCATION_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "student-support", label: "Student Support & Advising", desc: "Students falling through the cracks", icon: "🎓",
+    id: "student-support", label: "Student Support & Advising", desc: "Students falling through the cracks",
     workflowName: "Student Support Process",
     painPoint: "Students in need are not being identified early enough and support services are not reaching them in time.",
     successMetric: "Reduce early alert response time and improve at-risk student retention rate",
@@ -360,7 +369,7 @@ const EDUCATION_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "faculty-onboarding", label: "Faculty & Staff Onboarding", desc: "New hires slow to ramp, administrative delays", icon: "👩‍🏫",
+    id: "faculty-onboarding", label: "Faculty & Staff Onboarding", desc: "New hires slow to ramp, administrative delays",
     workflowName: "Faculty & Staff Onboarding",
     painPoint: "New faculty and staff are delayed in getting access to systems and support, slowing their ability to contribute.",
     successMetric: "Reduce time-to-operational for new faculty and improve first-semester satisfaction scores",
@@ -379,7 +388,7 @@ const EDUCATION_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "accreditation", label: "Accreditation & Compliance", desc: "Reporting overwhelming, audit risk", icon: "📋",
+    id: "accreditation", label: "Accreditation & Compliance", desc: "Reporting overwhelming, audit risk",
     workflowName: "Accreditation & Compliance Reporting",
     painPoint: "Accreditation and compliance reporting is consuming excessive staff time, producing errors, and creating audit risk.",
     successMetric: "Submit all required reports on time with zero material findings from accreditors",
@@ -407,7 +416,7 @@ const EDUCATION_PROBLEMS: ProblemConfig[] = [
 // ── Healthcare problems ────────────────────────────────────────────────────────
 const HEALTHCARE_PROBLEMS: ProblemConfig[] = [
   {
-    id: "patient-intake", label: "Patient Intake & Access", desc: "Long waits, scheduling friction", icon: "🏥",
+    id: "patient-intake", label: "Patient Intake & Access", desc: "Long waits, scheduling friction",
     workflowName: "Patient Intake & Scheduling",
     painPoint: "New patients face long wait times and scheduling friction, reducing access to care and damaging patient satisfaction.",
     successMetric: "Reduce new patient wait time and increase scheduling completion rate",
@@ -426,7 +435,7 @@ const HEALTHCARE_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "prior-auth", label: "Prior Authorization", desc: "Delays, denials, administrative burden", icon: "💊",
+    id: "prior-auth", label: "Prior Authorization", desc: "Delays, denials, administrative burden",
     workflowName: "Prior Authorization Process",
     painPoint: "Prior authorization requests are creating delays in patient care and consuming excessive staff time on submissions and appeals.",
     successMetric: "Reduce prior auth turnaround time and decrease denial rate",
@@ -445,7 +454,7 @@ const HEALTHCARE_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "claims", label: "Claims & Billing", desc: "High denial rate, slow AR resolution", icon: "💰",
+    id: "claims", label: "Claims & Billing", desc: "High denial rate, slow AR resolution",
     workflowName: "Claims & Revenue Cycle",
     painPoint: "Claim denials are high, AR is aging, and rework is consuming billing staff capacity.",
     successMetric: "Increase first-pass claim acceptance rate above 95% and reduce AR over 90 days",
@@ -464,7 +473,7 @@ const HEALTHCARE_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "staff-onboarding", label: "Staff Onboarding & Credentialing", desc: "New hires delayed, credentialing backlog", icon: "👩‍⚕️",
+    id: "staff-onboarding", label: "Staff Onboarding & Credentialing", desc: "New hires delayed, credentialing backlog",
     workflowName: "Clinical Staff Onboarding & Credentialing",
     painPoint: "New clinical staff are delayed in starting due to credentialing bottlenecks and incomplete onboarding processes.",
     successMetric: "Reduce time from hire to fully credentialed and reduce onboarding-related delays",
@@ -483,7 +492,7 @@ const HEALTHCARE_PROBLEMS: ProblemConfig[] = [
     ],
   },
   {
-    id: "healthcare-compliance", label: "Compliance & Documentation", desc: "HIPAA, audit risk, documentation gaps", icon: "📋",
+    id: "healthcare-compliance", label: "Compliance & Documentation", desc: "HIPAA, audit risk, documentation gaps",
     workflowName: "Healthcare Compliance & Documentation",
     painPoint: "Compliance documentation is incomplete, audit preparation is reactive, and documentation gaps are creating risk.",
     successMetric: "Achieve zero documentation deficiencies in audits and reduce compliance rework rate",
@@ -681,9 +690,11 @@ export function OnboardingWizard({ onComplete, onBack }: Props) {
     briefOverrides: {},
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [previewFile, setPreviewFile] = useState<WizardState["uploadedFiles"][number] | null>(null);
+  const [previewFile, setPreviewFile] = useState<Source | null>(null);
 
-  const totalSteps = 6;
+  const [fileError, setFileError] = useState("");
+  const [reading, setReading] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const problemList = answers.industry ? PROBLEMS_BY_INDUSTRY[answers.industry] : BUSINESS_PROBLEMS;
   const config = answers.problemType
     ? [...BUSINESS_PROBLEMS, ...GOVERNMENT_PROBLEMS, ...EDUCATION_PROBLEMS, ...HEALTHCARE_PROBLEMS]
@@ -695,18 +706,19 @@ export function OnboardingWizard({ onComplete, onBack }: Props) {
     config.questions.every((q) => !!answers.specificAnswers[q.id]?.trim());
 
   function selectIndustry(id: Industry) {
-    setAnswers((a) => ({ ...a, industry: id, subIndustry: null, problemType: null, specificAnswers: {} }));
+    setAnswers((a) => a.industry === id ? a : {
+      ...a, industry: id, subIndustry: null, problemType: null, specificAnswers: {}, briefOverrides: {},
+    });
     if (id === "other" || id === "business") {
       setShowSubIndustry(true);
     } else {
       setShowSubIndustry(false);
-      setTimeout(() => setStep(2), 120);
+      setStep(2);
     }
   }
 
   function selectSubIndustry(id: string) {
     setAnswers((a) => ({ ...a, subIndustry: id }));
-    // Batch both updates so there is no intermediate render that flashes the bare industry list
     setShowSubIndustry(false);
     setStep(2);
   }
@@ -720,28 +732,23 @@ export function OnboardingWizard({ onComplete, onBack }: Props) {
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
-    for (const file of files) {
-      const text = await file.text();
-      const block = `\n\n--- FILE: ${file.name} ---\n${text}\n--- END: ${file.name} ---`;
-      setAnswers((a) => ({
-        ...a,
-        context: a.context ? a.context + block : block.trimStart(),
-        uploadedFiles: [...a.uploadedFiles, { name: file.name, size: formatFileSize(file.size), content: text, kind: "file" }],
-      }));
+    setFileError("");
+    setReading(true);
+    try {
+      for (const file of files) {
+        const content = await file.text();
+        addSource({ name: file.name, size: formatFileSize(file.size), content, kind: "file" });
+      }
+    } catch {
+      setFileError("A file could not be read. Check the files listed below and try again.");
+    } finally {
+      setReading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
-    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  function handleRemoveFile(name: string) {
-    setAnswers((a) => {
-      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`\\n*--- FILE: ${escaped} ---[\\s\\S]*?--- END: ${escaped} ---\\n*`, "g");
-      return {
-        ...a,
-        context: a.context.replace(regex, "").trim(),
-        uploadedFiles: a.uploadedFiles.filter((f) => f.name !== name),
-      };
-    });
+  function addSource(source: Source) {
+    setAnswers((a) => ({ ...a, uploadedFiles: [...a.uploadedFiles, source] }));
   }
 
   function handleStart() {
@@ -753,7 +760,7 @@ export function OnboardingWizard({ onComplete, onBack }: Props) {
         answers.size,
         answers.problemType,
         answers.specificAnswers,
-        answers.context,
+        [answers.context.trim(), ...answers.uploadedFiles.map(sourceBlock)].filter(Boolean).join("\n\n"),
         answers.briefOverrides
       )
     );
@@ -792,623 +799,319 @@ export function OnboardingWizard({ onComplete, onBack }: Props) {
     return override !== undefined ? (override as IntakeBrief[K]) : seedBrief[field];
   }
 
-  const STEP_LABELS = ["Industry", "Team", "Problem", "Details", "Review", "Data"];
+  const labels = ["Industry", "Team", "Process", "Details", "Review", "Data"];
+  const prompts = [
+    showSubIndustry
+      ? ["Which field are you in?", "Select the closest match for your work."]
+      : ["What kind of organization do you work in?", "Choose a sector to tailor the questions to your work."],
+    ["How big is your team?", "Count the people who work on this process."],
+    ["Which process needs attention?", "Choose a workflow or describe your own."],
+    ["How does the process work today?", config?.label === "Something else" ? "Describe the workflow you want to improve." : config?.label],
+    ["Review your brief", "We drafted this from your answers. Adjust the details and targets to match your team."],
+    ["Add supporting data", "Files and notes are optional. You can also run the analysis using just your brief."],
+  ];
+  const [title, description] = prompts[step - 1];
 
-  // Scroll to top on every step change so the stepper is always in view.
   React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
-    }
-  }, [step]);
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [step, showSubIndustry]);
 
   function handleBack() {
-    if (step === 1) {
-      onBack();
-    } else {
-      setStep(step - 1);
-    }
-  }
-
-  // Allow jumping back to any completed step via the stepper
-  function jumpToStep(target: number) {
-    if (target >= step) return;
-    setStep(target);
+    if (showSubIndustry) setShowSubIndustry(false);
+    else if (step === 1) onBack();
+    else setStep(step - 1);
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      {/* Top bar: back + segmented stepper */}
-      <div className="flex flex-col gap-5">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="self-start inline-flex items-center gap-1.5 uppercase-mono"
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "var(--ink-3)",
-            cursor: "pointer",
-            padding: "2px 0",
-            fontSize: 10,
-            letterSpacing: "0.12em",
-            borderBottom: "1px solid transparent",
-            transition: "color 160ms ease, border-color 160ms ease",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = "var(--ink)";
-            e.currentTarget.style.borderBottomColor = "var(--ink)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = "var(--ink-3)";
-            e.currentTarget.style.borderBottomColor = "transparent";
-          }}
-        >
-          ← {step === 1 ? "Back to landing" : `Back to ${STEP_LABELS[step - 2]}`}
+    <div className="intake-wizard">
+      <div className="intake-meta">
+        <button type="button" onClick={handleBack} className="intake-back">
+          <Icon name="back" />{showSubIndustry ? "All industries" : step === 1 ? "Back to home" : "Back"}
         </button>
-
-        {/* Segmented stepper (clickable for completed steps) */}
-        <div className="flex items-center gap-3">
-          {STEP_LABELS.map((label, i) => {
-            const stepN = i + 1;
-            const done = stepN < step;
-            const active = stepN === step;
-            const clickable = done;
+        <span>Step {step} of {labels.length}</span>
+      </div>
+      <section className="intake-sheet" aria-labelledby="intake-title">
+        <nav aria-label="Assessment progress" className="intake-track">
+          {labels.map((label, index) => {
+            const number = index + 1;
+            const done = number < step;
             return (
               <React.Fragment key={label}>
+                {index > 0 && <span aria-hidden="true" className={number <= step ? "is-filled" : ""} />}
                 <button
                   type="button"
-                  onClick={() => clickable && jumpToStep(stepN)}
-                  disabled={!clickable}
-                  aria-current={active ? "step" : undefined}
-                  className="flex items-center gap-2.5"
-                  style={{
-                    opacity: active || done ? 1 : 0.4,
-                    background: "transparent",
-                    border: "none",
-                    padding: 0,
-                    cursor: clickable ? "pointer" : "default",
-                  }}
+                  aria-label={`Step ${number}, ${label}${done ? ", completed" : ""}`}
+                  aria-current={number === step ? "step" : undefined}
+                  disabled={!done}
+                  onClick={() => setStep(number)}
                 >
-                  <span
-                    className="mono grid place-items-center rounded-full text-[10px]"
-                    style={{
-                      width: 22, height: 22,
-                      border: `1px solid ${active ? "var(--accent)" : done ? "transparent" : "var(--line)"}`,
-                      background: done ? "var(--ink)" : active ? "var(--accent)" : "transparent",
-                      color: done || active ? "var(--surface)" : "var(--ink-3)",
-                      transition: "transform 160ms ease",
-                    }}
-                  >
-                    {done ? "✓" : stepN}
-                  </span>
-                  <span
-                    className="uppercase-mono hidden sm:block"
-                    style={{
-                      fontSize: 10,
-                      color: clickable ? "var(--ink-2)" : undefined,
-                      textDecoration: clickable ? "underline" : "none",
-                      textUnderlineOffset: 3,
-                      textDecorationColor: "var(--line)",
-                    }}
-                  >
-                    {label}
-                  </span>
+                  <span>{done ? <Icon name="check" /> : number}</span>
+                  <strong>{label}</strong>
                 </button>
-                {i < STEP_LABELS.length - 1 && (
-                  <div
-                    className="h-px flex-1"
-                    style={{ background: done ? "var(--ink)" : "var(--line)" }}
-                  />
-                )}
               </React.Fragment>
             );
           })}
-        </div>
-      </div>
-
-      {/* Step 1: Industry */}
-      {step === 1 && (
-        <WizardStep title="What best describes your organization?" stepN={1} totalSteps={totalSteps}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-            {INDUSTRIES.map((ind) => (
-              <OptionCard
-                key={ind.id}
-                icon={ind.icon}
-                label={ind.label}
-                desc={ind.desc}
-                selected={answers.industry === ind.id}
-                onClick={() => selectIndustry(ind.id)}
-              />
-            ))}
+        </nav>
+        <div className="intake-body">
+          <div className="intake-heading">
+            <h1 id="intake-title" ref={heading} tabIndex={-1}>{title}</h1>
+            <p>{description}</p>
           </div>
 
-          {/* Sub-type clarification for Business and Other */}
-          {showSubIndustry && (
-            <div className="mt-6 flex flex-col gap-4 border-t border-line pt-6">
-              <p className="text-[15px] font-medium text-ink">
-                Which best describes your field?
-              </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {(answers.industry === "business" ? BUSINESS_SUBTYPES : OTHER_SUBTYPES).map((sub) => (
-                  <OptionCard
-                    key={sub.id}
-                    label={sub.label}
-                    desc={sub.desc}
-                    selected={answers.subIndustry === sub.id}
-                    onClick={() => selectSubIndustry(sub.id)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-        </WizardStep>
-      )}
-
-      {/* Step 2: Size */}
-      {step === 2 && (
-        <WizardStep title="How big is your team?" stepN={2} totalSteps={totalSteps}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {SIZES.map((s) => (
-              <OptionCard
-                key={s.id}
-                label={s.label}
-                desc={s.desc}
-                selected={answers.size === s.id}
-                onClick={() => {
-                  setAnswers((a) => ({ ...a, size: s.id }));
-                  setTimeout(() => setStep(3), 120);
-                }}
-              />
-            ))}
-          </div>
-        </WizardStep>
-      )}
-
-      {/* Step 3: Problem type */}
-      {step === 3 && (
-        <WizardStep title="What process is broken?" stepN={3} totalSteps={totalSteps}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {problemList.map((p) => (
-              <OptionCard
-                key={p.id}
-                icon={p.icon}
-                label={p.label}
-                desc={p.desc}
-                selected={answers.problemType === p.id}
-                onClick={() => {
-                  setAnswers((a) => ({ ...a, problemType: p.id, specificAnswers: {} }));
-                  setTimeout(() => setStep(4), 120);
-                }}
-              />
-            ))}
-          </div>
-        </WizardStep>
-      )}
-
-      {/* Step 4: Specific questions */}
-      {step === 4 && config && (
-        <WizardStep title="A few quick questions" stepN={4} totalSteps={totalSteps}>
-          <div className="flex flex-col gap-7">
-            {config.questions.map((q) => (
-              <div key={q.id} className="flex flex-col gap-3">
-                <p className="text-[15px] font-medium text-ink">{q.question}</p>
-                {q.type === "cards" && q.options ? (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {q.options.map((opt) => {
-                      const selected = answers.specificAnswers[q.id] === opt;
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() =>
-                            setAnswers((a) => ({
-                              ...a,
-                              specificAnswers: { ...a.specificAnswers, [q.id]: opt },
-                            }))
-                          }
-                          className="px-4 py-3.5 text-left text-[14px] transition"
-                          style={{
-                            border: `1px solid ${selected ? "var(--accent)" : "var(--line)"}`,
-                            borderRadius: "var(--radius-card)",
-                            background: selected ? "var(--accent-soft)" : "var(--surface)",
-                            color: selected ? "var(--accent)" : "var(--ink)",
-                            fontFamily: "var(--sans)",
-                            fontWeight: selected ? 600 : 500,
-                          }}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <textarea
-                    value={answers.specificAnswers[q.id] ?? ""}
-                    onChange={(e) =>
-                      setAnswers((a) => ({
-                        ...a,
-                        specificAnswers: { ...a.specificAnswers, [q.id]: e.target.value },
-                      }))
-                    }
-                    placeholder={q.placeholder}
-                    rows={2}
-                    className="w-full resize-y rounded-md border border-line bg-surface shadow-inner-soft px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="mt-6 flex items-center justify-between">
-            <BackButton onClick={handleBack} label={`Back to ${STEP_LABELS[2]}`} />
-            <button
-              type="button"
-              onClick={() => setStep(5)}
-              disabled={!allSpecificAnswered}
-              className="inline-flex items-center gap-2.5 font-medium transition disabled:cursor-not-allowed disabled:opacity-40"
-              style={{
-                background: "var(--ink)", color: "var(--surface)",
-                border: "none", borderRadius: "var(--radius)",
-                padding: "12px 22px", fontSize: 13,
-              }}
-            >
-              Continue
-              <span className="serif italic" style={{ fontSize: 16 }}>→</span>
-            </button>
-          </div>
-        </WizardStep>
-      )}
-
-      {/* Step 5: Confirm your brief */}
-      {step === 5 && seedBrief && (
-        <WizardStep
-          title="Confirm your brief"
-          subtitle="We've drafted this from your answers. Edit anything that doesn't match your situation, then continue."
-          stepN={5} totalSteps={totalSteps}
-        >
-          <div className="flex flex-col gap-5">
-            <BriefField
-              label="Workflow name"
-              value={String(effective("workflowName"))}
-              onChange={(v) => setOverride("workflowName", v)}
-            />
-            <BriefField
-              label="Pain point"
-              hint="What is broken? Describe the gap between what should happen and what actually happens."
-              multiline
-              value={String(effective("painPoint"))}
-              onChange={(v) => setOverride("painPoint", v)}
-            />
-            <BriefField
-              label="Biggest day-to-day frustration"
-              hint="The specific moment, behavior, or symptom that makes the team groan."
-              multiline
-              value={String(effective("biggestFrustration"))}
-              onChange={(v) => setOverride("biggestFrustration", v)}
-            />
-            <BriefField
-              label="Success metric"
-              hint="How will you measure success in numbers? e.g. 'Conversion above 60%', 'On-time delivery > 90%'."
-              multiline
-              value={String(effective("successMetric"))}
-              onChange={(v) => setOverride("successMetric", v)}
-            />
-            <BriefField
-              label="Service-level commitment / SLA"
-              hint="The deadline, response time, or quality bar this workflow must hit."
-              multiline
-              value={String(effective("slaText"))}
-              onChange={(v) => setOverride("slaText", v)}
-            />
-            <BriefField
-              label="Volume per month"
-              hint="How many work items move through this workflow in a typical month?"
-              placeholder="e.g. ~120 leads per month, ~600 tickets per month"
-              value={String(effective("volumePerMonth"))}
-              onChange={(v) => setOverride("volumePerMonth", v)}
-            />
-            <BriefField
-              label="Value per item (optional)"
-              hint="Rough $ per work item. Powers concrete revenue-at-risk math in the report."
-              placeholder="e.g. ~$8,000 per closed deal, ~$320 per ticket"
-              value={String(effective("valuePerItem"))}
-              onChange={(v) => setOverride("valuePerItem", v)}
-            />
-            <BriefField
-              label="Current tooling"
-              hint="What system runs this today? (CRM, spreadsheet, email, custom tool, none)"
-              value={String(effective("currentTooling"))}
-              onChange={(v) => setOverride("currentTooling", v)}
-            />
-            <BriefField
-              label="What's been tried before? (optional)"
-              hint="Previous attempts to fix this. Helps the report avoid re-recommending what failed."
-              multiline
-              value={String(effective("priorAttempts"))}
-              onChange={(v) => setOverride("priorAttempts", v)}
-            />
-          </div>
-          <div className="mt-6 flex items-center justify-between">
-            <BackButton onClick={handleBack} label={`Back to ${STEP_LABELS[3]}`} />
-            <button
-              type="button"
-              onClick={() => setStep(6)}
-              className="inline-flex items-center gap-2.5 font-medium transition"
-              style={{
-                background: "var(--ink)", color: "var(--surface)",
-                border: "none", borderRadius: "var(--radius)",
-                padding: "12px 22px", fontSize: 13,
-              }}
-            >
-              Continue
-              <span className="serif italic" style={{ fontSize: 16 }}>→</span>
-            </button>
-          </div>
-        </WizardStep>
-      )}
-
-      {/* Step 6: Data & Context */}
-      {step === 6 && (
-        <WizardStep
-          title="Add your data and context"
-          subtitle="Upload files or paste text. The more operational detail you provide, the more specific and actionable the analysis."
-          stepN={6} totalSteps={totalSteps}
-        >
-          {/* Privacy Disclaimer */}
-          <DataPrivacyDisclaimer />
-
-          {/* Database connector */}
-          <DatabaseConnector
-            disabled={false}
-            onData={(label, tsv, rowCount) => {
-              const block = `\n\n--- DB QUERY: ${label} (${rowCount} rows) ---\n${tsv}\n--- END DB QUERY ---`;
-              setAnswers((a) => ({
-                ...a,
-                context: a.context ? a.context + block : block.trimStart(),
-                uploadedFiles: [...a.uploadedFiles, { name: `DB: ${label.slice(0, 40)}`, size: `${rowCount} rows`, content: tsv, kind: "db" }],
-              }));
-            }}
-          />
-
-          {/* Cloud file (Google Drive / SharePoint / direct URL) */}
-          <CloudFileConnector
-            disabled={false}
-            onData={(label, text, rowCount) => {
-              const block = `\n\n--- FILE: ${label} (${rowCount} rows) ---\n${text}\n--- END: ${label} ---`;
-              setAnswers((a) => ({
-                ...a,
-                context: a.context ? a.context + block : block.trimStart(),
-                uploadedFiles: [...a.uploadedFiles, { name: `🔗 ${label.slice(0, 40)}`, size: `${rowCount} rows`, content: text, kind: "cloud" }],
-              }));
-            }}
-          />
-
-          {/* 
-          {/* Drop-zone / upload area */}
-          <div className="relative flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition hover:border-accent/50">
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept=".txt,.md,.csv,.json,.tsv,.log,text/plain,text/markdown,text/csv,application/json"
-              onChange={handleFileUpload}
-              className="absolute inset-0 cursor-pointer opacity-0"
-              id="wizard-file-upload"
-            />
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-xl">📎</div>
-            <div>
-              <p className="text-[14px] font-medium text-ink">Drop files here or click to browse</p>
-              <p className="mt-0.5 text-[12px] text-ink-muted">CSV, JSON, TXT, MD, TSV · Multiple files accepted</p>
-            </div>
-          </div>
-
-          {/* Uploaded file chips */}
-          {answers.uploadedFiles.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {answers.uploadedFiles.map((f) => (
-                <div
-                  key={f.name}
-                  className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] text-ink transition hover:border-accent hover:bg-accent/5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setPreviewFile(f)}
-                    className="flex items-center gap-2 text-ink hover:text-accent"
-                    aria-label={`Preview ${f.name}`}
-                  >
-                    <span>📄 {f.name}</span>
-                    <span className="text-ink-muted">{f.size}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveFile(f.name)}
-                    className="ml-0.5 text-ink-muted hover:text-red-500"
-                    aria-label={`Remove ${f.name}`}
-                  >
-                    ✕
-                  </button>
-                </div>
+          {step === 1 && !showSubIndustry && (
+            <div className="intake-sectors">
+              {INDUSTRIES.map((industry) => (
+                <OptionCard key={industry.id} {...industry} icon={industry.id}
+                  selected={answers.industry === industry.id} onClick={() => selectIndustry(industry.id)} />
               ))}
             </div>
           )}
+          {step === 1 && showSubIndustry && (
+            <div className="intake-grid">
+              {(answers.industry === "business" ? BUSINESS_SUBTYPES : OTHER_SUBTYPES).map((sub) => (
+                <OptionCard key={sub.id} {...sub} selected={answers.subIndustry === sub.id}
+                  onClick={() => selectSubIndustry(sub.id)} />
+              ))}
+            </div>
+          )}
+          {step === 2 && (
+            <div className="intake-grid">
+              {SIZES.map((size) => (
+                <OptionCard key={size.id} {...size} selected={answers.size === size.id}
+                  onClick={() => {
+                    setAnswers((a) => ({ ...a, size: size.id }));
+                    setStep(3);
+                  }} />
+              ))}
+            </div>
+          )}
+          {step === 3 && (
+            <div className="intake-grid">
+              {problemList.map((problem) => (
+                <OptionCard key={problem.id} label={problem.label} desc={problem.desc}
+                  selected={answers.problemType === problem.id}
+                  onClick={() => {
+                    setAnswers((a) => a.problemType === problem.id ? a : {
+                      ...a, problemType: problem.id, specificAnswers: {}, briefOverrides: {},
+                    });
+                    setStep(4);
+                  }} />
+              ))}
+            </div>
+          )}
+          {step === 4 && config && (
+            <div className="intake-questions">
+              {config.questions.map((q) => {
+                const answer = answers.specificAnswers[q.id] ?? "";
+                const update = (value: string) => setAnswers((a) => ({
+                  ...a, specificAnswers: { ...a.specificAnswers, [q.id]: value },
+                }));
+                return (
+                  <fieldset key={q.id}>
+                    <legend>{q.question}</legend>
+                    {q.type === "cards" && q.options ? (
+                      <div className="intake-grid">
+                        {q.options.map((option) => (
+                          <label key={option} className="intake-answer">
+                            <input type="radio" name={q.id} checked={answer === option} onChange={() => update(option)} />
+                            {option}
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <textarea aria-label={q.question} value={answer} rows={2} placeholder={q.placeholder}
+                        onChange={(e) => update(e.target.value)} className="intake-input" />
+                    )}
+                  </fieldset>
+                );
+              })}
+            </div>
+          )}
 
-          {/* Paste / text area */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
-              Or paste context directly
-            </label>
-            <textarea
-              value={answers.uploadedFiles.length > 0
-                ? answers.context.replace(/\n*--- FILE:[\s\S]*?--- END:[^\n]*---\n*/g, "").trim()
-                : answers.context}
-              onChange={(e) => {
-                const fileBlocks = answers.uploadedFiles
-                  .map((f) => {
-                    const escaped = f.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                    const match = answers.context.match(new RegExp(`--- FILE: ${escaped} ---[\\s\\S]*?--- END: ${escaped} ---`));
-                    return match ? match[0] : "";
-                  })
-                  .filter(Boolean)
-                  .join("\n\n");
-                const combined = [e.target.value.trim(), fileBlocks].filter(Boolean).join("\n\n");
-                setAnswers((a) => ({ ...a, context: combined }));
-              }}
-              rows={5}
-              placeholder="Paste process docs, SOPs, team notes, metrics, escalation history, or anything that gives context about how this workflow actually runs."
-              className="w-full resize-y rounded-md border border-line bg-surface shadow-inner-soft px-3 py-3 text-[13px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-            />
-          </div>
+          {step === 5 && seedBrief && (
+            <div className="intake-grid intake-brief">
+              <BriefField
+                label="Workflow name"
+                value={String(effective("workflowName"))}
+                onChange={(v) => setOverride("workflowName", v)}
+              />
+              <BriefField
+                label="Pain point"
+                hint="What should happen and what goes wrong?"
+                multiline
+                value={String(effective("painPoint"))}
+                onChange={(v) => setOverride("painPoint", v)}
+              />
+              <BriefField
+                label="Biggest day-to-day frustration"
+                hint="Which part frustrates your team most?"
+                multiline
+                value={String(effective("biggestFrustration"))}
+                onChange={(v) => setOverride("biggestFrustration", v)}
+              />
+              <BriefField
+                label="Success metric"
+                hint="How will you measure improvement?"
+                multiline
+                value={String(effective("successMetric"))}
+                onChange={(v) => setOverride("successMetric", v)}
+              />
+              <BriefField
+                label="Service level (SLA)"
+                hint="What deadline or quality target must you meet?"
+                multiline
+                value={String(effective("slaText"))}
+                onChange={(v) => setOverride("slaText", v)}
+              />
+              <BriefField
+                label="Volume per month"
+                hint="How many items do you handle?"
+                placeholder="120 leads or 600 tickets"
+                value={String(effective("volumePerMonth"))}
+                onChange={(v) => setOverride("volumePerMonth", v)}
+              />
+              <BriefField
+                label="Value per item (optional)"
+                hint="Estimated revenue for each item."
+                placeholder="$8,000 per deal"
+                value={String(effective("valuePerItem"))}
+                onChange={(v) => setOverride("valuePerItem", v)}
+              />
+              <BriefField
+                label="Current tooling"
+                hint="Which tools do you use today?"
+                value={String(effective("currentTooling"))}
+                onChange={(v) => setOverride("currentTooling", v)}
+              />
+              <BriefField
+                label="Previous attempts (optional)"
+                hint="What changes have you already tried?"
+                multiline
+                value={String(effective("priorAttempts"))}
+                onChange={(v) => setOverride("priorAttempts", v)}
+              />
+            </div>
+          )}
 
-          <div className="flex items-center justify-between">
-            <BackButton onClick={handleBack} label={`Back to ${STEP_LABELS[4]}`} />
-            <button
-              type="button"
-              onClick={handleStart}
-              className="inline-flex items-center gap-2.5 font-medium transition"
-              style={{
-                background: "var(--ink)", color: "var(--surface)",
-                border: "none", borderRadius: "var(--radius)",
-                padding: "12px 22px", fontSize: 13,
-              }}
-            >
-              Start Analysis
-              <span className="serif italic" style={{ fontSize: 16 }}>→</span>
-            </button>
-          </div>
-        </WizardStep>
-      )}
-
-      {/* File preview modal */}
-      {previewFile && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setPreviewFile(null)}
-        >
-          <div
-            className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-line bg-canvas shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-              <div className="flex min-w-0 flex-col">
-                <p className="truncate text-[14px] font-semibold text-ink">{previewFile.name}</p>
-                <p className="text-[11px] text-ink-muted">
-                  {previewFile.kind === "db" ? "Database query" : previewFile.kind === "cloud" ? "Cloud file" : "Uploaded file"} · {previewFile.size}
-                </p>
+          {step === 6 && (
+            <div className="intake-data">
+              <DataPrivacyDisclaimer />
+              <label className="intake-upload">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  disabled={reading}
+                  accept=".txt,.md,.csv,.json,.tsv,.log,text/plain,text/markdown,text/csv,application/json"
+                  onChange={handleFileUpload}
+                  id="wizard-file-upload"
+                />
+                <Icon name="upload" />
+                <span>
+                  <strong>{reading ? "Reading files…" : "Drop files here or browse"}</strong>
+                  <small>CSV, JSON, TXT, MD, TSV and LOG files</small>
+                </span>
+              </label>
+              {fileError && <p role="alert" className="text-rust-ink">{fileError}</p>}
+              <div className="intake-connections">
+                <DatabaseConnector
+                  disabled={false}
+                  onData={(name, content, rows) => addSource({ name, content, size: `${rows} rows`, kind: "db" })}
+                />
+                <CloudFileConnector
+                  disabled={false}
+                  onData={(name, content, rows) => addSource({ name, content, size: `${rows} rows`, kind: "cloud" })}
+                />
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewFile(null)}
-                aria-label="Close preview"
-                className="shrink-0 rounded-md px-2 py-1 text-[18px] leading-none text-ink-muted transition hover:bg-surface hover:text-ink"
-              >
-                ✕
+              {answers.uploadedFiles.length > 0 && (
+                <ul className="intake-files" aria-label="Data sources">
+                  {answers.uploadedFiles.map((file, index) => (
+                    <li key={index}>
+                      <button type="button" onClick={() => setPreviewFile(file)} aria-label={`Preview ${file.name}`}>
+                        <Icon name="file" />
+                        <span>{file.name}</span>
+                        <small>{file.size}</small>
+                      </button>
+                      <button type="button" aria-label={`Remove ${file.name}`}
+                        onClick={() => setAnswers((a) => ({
+                          ...a, uploadedFiles: a.uploadedFiles.filter((_, i) => i !== index),
+                        }))}>
+                        <Icon name="close" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <label className="intake-field">
+                <strong>Process notes</strong>
+                <textarea className="intake-input" value={answers.context} rows={4}
+                  placeholder="Add workflow steps, recent metrics or examples of where work gets stuck."
+                  onChange={(e) => {
+                    const context = e.target.value;
+                    setAnswers((a) => ({ ...a, context }));
+                  }} />
+              </label>
+            </div>
+          )}
+
+          {step >= 4 && (
+            <div className="intake-actions">
+              <button type="button" className="intake-back" onClick={handleBack}>
+                <Icon name="back" /> Back
+              </button>
+              <button type="button" className="intake-next"
+                onClick={() => step === 6 ? handleStart() : setStep(step + 1)}
+                disabled={(step === 4 && !allSpecificAnswered) || (step === 6 && reading)}>
+                {step === 6 ? "Review inputs" : "Continue"} <Icon name="forward" />
               </button>
             </div>
-            <pre className="flex-1 overflow-auto whitespace-pre-wrap break-words bg-surface px-5 py-4 font-mono text-[12px] leading-relaxed text-ink">
-              {previewFile.content || "(empty)"}
-            </pre>
-          </div>
+          )}
         </div>
-      )}
+      </section>
+
+      {previewFile && <FilePreview file={previewFile} onClose={() => setPreviewFile(null)} />}
     </div>
   );
 }
 
-// ─── Sub-components ────────────────────────────────────────────────────────────
+const paths = {
+  back: "M20 12H4m7 7-7-7 7-7",
+  forward: "M4 12h16m-7-7 7 7-7 7",
+  check: "m5 12 4 4L19 6",
+  chevron: "m9 6 6 6-6 6",
+  government: "m2 9 10-6 10 6H2Zm2 9h16M2 21h20M5 12v3m5-3v3m4-3v3m5-3v3",
+  business: "M4 21V4h11v17m0-12h5v12H3M8 8h3M8 12h3m-3 4h3",
+  education: "m2 9 10-5 10 5-10 5L2 9Zm4 3v5q6 5 12 0v-5m4-3v7",
+  healthcare: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z",
+  other: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6m-3-3h6",
+  upload: "M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6",
+  file: "M6 3h8l5 5v13H6zM14 3v6h5M9 13h6m-6 4h4",
+  close: "M6 6l12 12m0-12L6 18",
+};
 
-function WizardStep({
-  title, subtitle, stepN, totalSteps, children,
-}: {
-  title: string;
-  subtitle?: string;
-  stepN?: number;
-  totalSteps?: number;
-  children: React.ReactNode;
-}) {
+function Icon({ name }: { name: keyof typeof paths }) {
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        {stepN && totalSteps && (
-          <div className="eyebrow eyebrow-accent mb-2">
-            <span className="mr-2" style={{ color: "var(--ink-3)" }}>
-              Step {stepN} of {totalSteps}
-            </span>
-          </div>
-        )}
-        <h2 className="h-section" style={{ margin: 0 }}>{title}</h2>
-        {subtitle && (
-          <p className="mt-2 text-[14px] leading-relaxed" style={{ color: "var(--ink-2)" }}>
-            {subtitle}
-          </p>
-        )}
-      </div>
-      {children}
-    </div>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[name]} />
+    </svg>
   );
 }
 
-function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
+function OptionCard({ icon, label, desc, selected, onClick }: {
+  icon?: Industry; label: string; desc: string; selected: boolean; onClick: () => void;
+}) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1.5 uppercase-mono"
-      style={{
-        background: "transparent",
-        border: "none",
-        color: "var(--ink-3)",
-        cursor: "pointer",
-        padding: "10px 0",
-        fontSize: 10,
-        letterSpacing: "0.12em",
-        borderBottom: "1px solid transparent",
-        transition: "color 160ms ease, border-color 160ms ease",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.color = "var(--ink)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.color = "var(--ink-3)";
-      }}
-    >
-      ← {label}
+    <button type="button" onClick={onClick} className="intake-choice" aria-pressed={selected}>
+      {icon && <span className="intake-symbol"><Icon name={icon} /></span>}
+      <span><strong>{label}</strong><small>{desc}</small></span>
+      <Icon name={selected ? "check" : "chevron"} />
     </button>
   );
 }
 
-function OptionCard({
-  icon, label, desc, selected, onClick,
-}: {
-  icon?: string; label: string; desc: string; selected: boolean; onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex flex-col gap-2 p-4 text-left transition"
-      style={{
-        border: `1px solid ${selected ? "var(--accent)" : "var(--line)"}`,
-        borderRadius: "var(--radius-card)",
-        background: selected ? "var(--accent-soft)" : "var(--surface)",
-        fontFamily: "var(--sans)",
-      }}
-    >
-      {icon && <span className="text-xl leading-none">{icon}</span>}
-      <span
-        className="text-[14px] font-semibold"
-        style={{ color: selected ? "var(--accent)" : "var(--ink)" }}
-      >
-        {label}
-      </span>
-      <span className="text-[12px] leading-snug" style={{ color: "var(--ink-3)" }}>
-        {desc}
-      </span>
-    </button>
-  );
-}
-
-function BriefField({
-  label, hint, value, onChange, multiline, placeholder,
-}: {
+function BriefField({ label, hint, value, onChange, multiline, placeholder }: {
   label: string;
   hint?: string;
   value: string;
@@ -1417,28 +1120,36 @@ function BriefField({
   placeholder?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
-        {label}
-      </label>
-      {hint && <p className="text-[12px] leading-snug text-ink-muted">{hint}</p>}
+    <label className="intake-field">
+      <strong>{label}</strong>
+      {hint && <small>{hint}</small>}
       {multiline ? (
-        <textarea
-          value={value}
-          placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          className="w-full resize-y rounded-md border border-line bg-surface shadow-inner-soft px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-        />
+        <textarea className="intake-input" value={value} placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)} rows={3} />
       ) : (
-        <input
-          type="text"
-          value={value}
-          placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-md border border-line bg-surface shadow-inner-soft px-3 py-2 text-[13px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-        />
+        <input className="intake-input" type="text" value={value} placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)} />
       )}
-    </div>
+    </label>
+  );
+}
+
+function FilePreview({ file, onClose }: { file: Source; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  React.useEffect(() => { dialog.current?.showModal(); }, []);
+  return (
+    <dialog className="intake-preview" ref={dialog} onClose={onClose} aria-labelledby="intake-file-name"
+      onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      <div>
+        <header>
+          <span>
+            <strong id="intake-file-name">{file.name}</strong>
+            <small>{file.kind === "db" ? "Database query" : file.kind === "cloud" ? "Cloud file" : "Uploaded file"} · {file.size}</small>
+          </span>
+          <button type="button" aria-label="Close preview" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
+        </header>
+        <pre>{file.content || "(empty)"}</pre>
+      </div>
+    </dialog>
   );
 }

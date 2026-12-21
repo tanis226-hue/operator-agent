@@ -1,0 +1,206 @@
+/* Guided intake */
+.intake-wizard {
+  --inset: clamp(18px, 4vw, 36px);
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font: 400 14px/1.5 var(--sans);
+}
+.intake-wizard :is(button, input, textarea, a):focus-visible,
+.intake-upload:focus-within { outline: 3px solid var(--accent); outline-offset: 2px }
+.intake-wizard svg { flex: none }
+.intake-meta, .intake-actions, .intake-preview header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.intake-meta { color: var(--ink-3); font-size: 13px; margin-bottom: 12px }
+.intake-meta > span { font: 500 12px var(--mono) }
+.intake-back, .intake-next {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 550;
+}
+.intake-back:hover, .intake-files button:hover, .intake-preview button:hover { color: var(--accent) }
+.intake-sheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px -16px #11233926;
+}
+.intake-track {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.2vw, 12px);
+  padding: 12px var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+.intake-track > span { flex: 1; height: 1px; background: var(--line) }
+.intake-track > .is-filled { background: var(--accent) }
+.intake-track button { display: flex; align-items: center; gap: 7px; min-height: 40px; color: var(--ink-3) }
+.intake-track button > span {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font: 500 12px var(--mono);
+}
+.intake-track svg { width: 15px; height: 15px }
+.intake-track strong { font-size: 12px; font-weight: 550 }
+.intake-track button[aria-current], .intake-track button:enabled { color: var(--accent) }
+.intake-track button[aria-current] span { background: var(--accent); border-color: var(--accent); color: white }
+.intake-track button:enabled span { background: var(--accent-soft); border-color: transparent }
+.intake-track button:enabled:hover strong { text-decoration: underline; text-underline-offset: 3px }
+.intake-body { padding: clamp(22px, 3.5vw, 32px) var(--inset) var(--inset) }
+.intake-heading { margin-bottom: 22px }
+.intake-heading h1 {
+  font: 650 clamp(22px, 3vw, 28px)/1.22 var(--sans);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  outline: none;
+}
+.intake-heading p { margin-top: 6px; color: var(--ink-2); text-wrap: pretty }
+.intake-grid, .intake-sectors { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.intake-sectors { grid-template-columns: minmax(0, 1fr) }
+.intake-choice, .intake-answer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-align: left;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color .16s, background .16s;
+}
+.intake-choice > svg { margin-left: auto; color: var(--ink-3) }
+.intake-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.intake-symbol svg { width: 21px; height: 21px }
+.intake-choice strong, .intake-upload strong, .intake-preview strong { display: block; font-size: 14px; font-weight: 600 }
+.intake-wizard small { display: block; font-size: 13px; line-height: 1.45; color: var(--ink-3) }
+.intake-choice:hover, .intake-answer:hover { border-color: var(--accent); background: var(--paper) }
+.intake-choice[aria-pressed=true], .intake-answer:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.intake-choice[aria-pressed=true] > svg, .intake-choice:hover > svg { color: var(--accent) }
+.intake-questions, .intake-data, .intake-files, .intake-connections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
+.intake-questions { gap: 22px }
+.intake-questions fieldset { min-width: 0 }
+.intake-questions legend, .intake-field strong { font-weight: 600 }
+.intake-questions legend { margin-bottom: 10px }
+.intake-answer { min-height: 44px; padding: 9px 12px; gap: 10px; border-radius: 9px; font-size: 13px }
+.intake-answer input { width: 16px; height: 16px; accent-color: var(--accent); flex: none }
+.intake-brief { gap: 18px 22px }
+.intake-brief > :first-child { grid-column: 1/-1 }
+.intake-field { display: flex; gap: 4px; flex-direction: column; min-width: 0 }
+.intake-field small { margin-bottom: auto }
+.intake-input {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  resize: vertical;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font: 400 14px/1.5 var(--sans);
+}
+.intake-input::placeholder { color: var(--ink-3) }
+.intake-actions { padding-top: 18px; border-top: 1px solid var(--line); margin-top: 24px }
+.intake-next {
+  background: var(--accent);
+  color: white;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+.intake-next:enabled:hover { background: var(--accent-2) }
+.intake-next:disabled { background: var(--paper); color: var(--ink-3); cursor: not-allowed }
+.intake-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 10px;
+  padding: 13px 16px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.intake-privacy strong { display: block; margin-bottom: 2px; color: var(--ink) }
+.intake-privacy svg, .intake-privacy a, .intake-upload svg { color: var(--accent) }
+.intake-privacy a { text-decoration: underline; text-underline-offset: 2px }
+.intake-upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 22px 16px;
+  border: 1px dashed var(--ink-3);
+  border-radius: 12px;
+}
+.intake-upload:hover { background: var(--paper); border-color: var(--accent) }
+.intake-upload input { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0 }
+.intake-upload svg { width: 24px; height: 24px }
+.intake-connections { gap: 8px }
+.intake-connections input { min-width: 0 }
+.intake-connections > div > button { gap: 10px }
+.intake-connections > div > button > div { flex-wrap: wrap; row-gap: 4px }
+.intake-connections > div > button > div > .text-lg { display: none }
+.intake-connections button:focus-visible { outline-offset: -3px }
+.intake-files { gap: 4px }
+.intake-files li, .intake-files button { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.intake-files button, .intake-preview button { min-height: 40px; padding: 6px 10px }
+.intake-files button:first-child { flex: 1 }
+.intake-files button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.intake-files small { margin-left: auto; flex: none }
+.intake-preview {
+  width: min(720px, 92vw);
+  background: var(--surface);
+  margin: auto;
+  border-radius: 16px;
+  color: var(--ink);
+}
+.intake-preview::backdrop { background: #11233977 }
+.intake-preview header { border-bottom: 1px solid var(--line); padding: 14px 18px; overflow-wrap: anywhere }
+.intake-preview pre { max-height: 65dvh; overflow: auto; padding: 18px; font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere }
+@media (min-width: 741px) and (max-height: 800px) {
+  .intake-meta { margin-bottom: 6px }
+  .intake-body { padding-block: 22px }
+  .intake-heading { margin-bottom: 16px }
+  .intake-choice { padding-block: 10px }
+  .intake-track { padding-block: 8px }
+}
+@media (max-width: 740px) {
+  .intake-track strong { display: none }
+  .intake-track button { justify-content: center; min-width: 32px }
+  .intake-track { gap: 2px; padding-block: 8px }
+  .intake-grid { grid-template-columns: minmax(0, 1fr) }
+  .intake-questions .intake-grid { gap: 7px }
+  .intake-choice { padding: 12px; gap: 10px }
+  .intake-choice small { font-size: 12px }
+  .intake-input, .intake-connections :is(input, textarea) { font-size: 16px }
+  .intake-upload { padding-inline: 12px }
+  .intake-meta { margin-bottom: 6px }
+}
