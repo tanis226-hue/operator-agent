@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { analysisPausedMessage, liveAnalysisEnabled } from "@/lib/analysisMode";
 
 export const maxDuration = 30;
 
@@ -128,6 +129,10 @@ function sanitize(body: RequestBody): string | null {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!liveAnalysisEnabled) {
+    return NextResponse.json({ error: analysisPausedMessage }, { status: 503 });
+  }
+
   let body: RequestBody;
   try {
     body = (await request.json()) as RequestBody;

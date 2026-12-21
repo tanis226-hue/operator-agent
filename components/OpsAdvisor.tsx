@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { liveAnalysisEnabled } from "@/lib/analysisMode";
+
+import { useState, useEffect, useRef } from "react";
 import type { FlowGroup } from "@/lib/demoFlow";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -19,8 +21,9 @@ type WizardResult = {
   processNote: string;
 };
 
-const SESSION_STAGE_KEY = "oa_stage";
-const SESSION_RESULT_KEY = "oa_wizard_result";
+const SESSION_STAGE_KEY = liveAnalysisEnabled ? "oa_stage" : "oa_sample_stage";
+const SESSION_RESULT_KEY = liveAnalysisEnabled ? "oa_wizard_result" : "oa_sample_result";
+const ANALYSIS_SESSION_KEY = liveAnalysisEnabled ? "oa_analysis" : "oa_sample_analysis";
 
 function readSession(): { stage: AppStage; wizardResult: WizardResult | null } {
   try {
@@ -36,13 +39,14 @@ function readSession(): { stage: AppStage; wizardResult: WizardResult | null } {
 export function OpsAdvisor({ flow }: { flow: FlowGroup[] }) {
   const [stage, setStage] = useState<AppStage>("landing");
   const [wizardResult, setWizardResult] = useState<WizardResult | null>(null);
+  const returnToExamples = useRef(false);
   const [hydrated, setHydrated] = useState(false);
 
   // Restore from sessionStorage after first render (client-only)
   useEffect(() => {
     const saved = readSession();
-    if (saved.stage === "onboarding" || saved.stage === "analyzing") {
-      setWizardResult(saved.wizardResult);
+    if ((liveAnalysisEnabled && saved.stage === "onboarding") || saved.stage === "analyzing") {
+      setWizardResult(liveAnalysisEnabled ? saved.wizardResult : null);
       setStage(saved.stage);
     }
     setHydrated(true);
@@ -66,7 +70,12 @@ export function OpsAdvisor({ flow }: { flow: FlowGroup[] }) {
   // mid-page in the wizard / results view.
   useEffect(() => {
     if (!hydrated) return;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (stage === "landing" && returnToExamples.current) {
+      returnToExamples.current = false;
+      document.getElementById("cases")?.scrollIntoView({ behavior: "instant" });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
   }, [stage, hydrated]);
 
   function handleWizardComplete(result: WizardResult) {
@@ -79,14 +88,20 @@ export function OpsAdvisor({ flow }: { flow: FlowGroup[] }) {
     try {
       sessionStorage.removeItem(SESSION_STAGE_KEY);
       sessionStorage.removeItem(SESSION_RESULT_KEY);
-      sessionStorage.removeItem("oa_analysis");
+      sessionStorage.removeItem(ANALYSIS_SESSION_KEY);
     } catch { /* ignore */ }
     setWizardResult(null);
     setStage("landing");
   }
 
+  function openSample() {
+    try { sessionStorage.removeItem(ANALYSIS_SESSION_KEY); } catch { /* storage unavailable */ }
+    setWizardResult(null);
+    setStage("analyzing");
+  }
+
   function handleRestart() {
-    try { sessionStorage.removeItem("oa_analysis"); } catch { /* ignore */ }
+    try { sessionStorage.removeItem(ANALYSIS_SESSION_KEY); } catch { /* ignore */ }
     setStage("onboarding");
   }
 
@@ -97,23 +112,18 @@ export function OpsAdvisor({ flow }: { flow: FlowGroup[] }) {
         onLogo={stage !== "landing" ? handleStartOver : undefined}
         intake={stage === "onboarding"}
         showNav={stage === "landing"}
-        onStart={stage === "landing" ? () => setStage("onboarding") : undefined}
+        onStart={liveAnalysisEnabled ? handleRestart : openSample}
       />
 
       {stage === "landing" && (
         <LandingHero
           flow={flow}
-          onDemo={() => {
-            // Bypass wizard — go straight to demo analysis
-            try { sessionStorage.removeItem("oa_analysis"); } catch { /* ignore */ }
-            setWizardResult(null);
-            setStage("analyzing");
-          }}
+          onDemo={openSample}
           onStart={() => setStage("onboarding")}
           onPreset={(id) => {
             const preset = EXAMPLE_CASES.find((c) => c.id === id);
-            if (!preset) return;
-            try { sessionStorage.removeItem("oa_analysis"); } catch { /* ignore */ }
+            if (!liveAnalysisEnabled || !preset) return;
+            try { sessionStorage.removeItem(ANALYSIS_SESSION_KEY); } catch { /* ignore */ }
             setWizardResult({ brief: preset.brief, processNote: preset.processNote });
             setStage("analyzing");
           }}
@@ -140,12 +150,12 @@ export function OpsAdvisor({ flow }: { flow: FlowGroup[] }) {
                   externalBrief={wizardResult?.brief}
                   externalNote={wizardResult?.processNote}
                   instantDemo={wizardResult === null}
-                  onRestart={handleRestart}
-                  onAnalyzeOwn={() => {
+                  onRestart={liveAnalysisEnabled ? handleRestart : undefined}
+                  onAnalyzeOwn={!liveAnalysisEnabled ? undefined : () => {
                     try {
                       sessionStorage.removeItem(SESSION_STAGE_KEY);
                       sessionStorage.removeItem(SESSION_RESULT_KEY);
-                      sessionStorage.removeItem("oa_analysis");
+                      sessionStorage.removeItem(ANALYSIS_SESSION_KEY);
                     } catch { /* ignore */ }
                     setWizardResult(null);
                     setStage("onboarding");
@@ -156,11 +166,14 @@ export function OpsAdvisor({ flow }: { flow: FlowGroup[] }) {
             <div className="pb-4 pt-2">
               <button
                 type="button"
-                onClick={handleStartOver}
+                onClick={() => {
+                  returnToExamples.current = !liveAnalysisEnabled;
+                  handleStartOver();
+                }}
                 className="text-sm font-medium text-ink-muted hover:text-accent"
                 style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
-                ← Start over
+                ← {liveAnalysisEnabled ? "Start over" : "Back to examples"}
               </button>
             </div>
           </div>

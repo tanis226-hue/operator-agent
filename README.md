@@ -104,15 +104,16 @@ Prefer no setup? Use the live deployment at <https://opsadvisor.netlify.app/>.
    ```powershell
    npm install
    ```
-2. Add your Anthropic key to `.env.local`:
+2. Skip this step for the sample report. To enable live analysis, add both entries to `.env.local` before starting the server.
    ```text
+   NEXT_PUBLIC_OPSADVISOR_LIVE_ANALYSIS=true
    ANTHROPIC_API_KEY=sk-ant-...
    ```
 3. Start the dev server:
    ```powershell
    npm run dev
    ```
-4. Open <http://localhost:3000> and click **See sample case** to run the active demo, click a preset card, or click **Start a diagnosis** to use the wizard.
+4. Open <http://localhost:3000> and select **View sample report**.
 
 Other scripts: `npm run build`, `npm run start`, `npm run lint`, `npm run typecheck`.
 
@@ -120,11 +121,14 @@ Other scripts: `npm run build`, `npm run start`, `npm run lint`, `npm run typech
 
 ## Environment variables
 
-Create `.env.local` (not committed). Only `ANTHROPIC_API_KEY` is required to run an analysis.
+Live analysis and data imports are off by default. The sample report and email services work independently.
+
+To enable live analysis on Netlify, set `NEXT_PUBLIC_OPSADVISOR_LIVE_ANALYSIS=true` in both **Builds** and **Functions** scopes for the target context. Set the secret `ANTHROPIC_API_KEY` in **Functions** only. Redeploy after changing the switch. To pause again, unset the switch in both scopes and redeploy.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | yes | Claude API key used by `app/api/run-analysis`. |
+| `NEXT_PUBLIC_OPSADVISOR_LIVE_ANALYSIS` | live only | Public switch. Only the exact value `true` enables analysis. |
+| `ANTHROPIC_API_KEY` | live only | Server-side key for Claude analysis. |
 | `NEXT_PUBLIC_SITE_URL` | no | Public origin used for absolute asset URLs in emails. |
 | `RESEND_API_KEY` | no | Enables `/api/email-report` and `/api/waitlist`. Without it, those endpoints return 500. |
 | `RESEND_FROM_EMAIL` | no | `From` address for outbound mail. Defaults to Resend's sandbox sender. |

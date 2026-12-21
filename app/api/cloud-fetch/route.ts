@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { analysisPausedMessage, liveAnalysisEnabled } from "@/lib/analysisMode";
 import { rewriteShareUrl } from "@/lib/cloud/rewriteShareUrl";
 import { safeFetch } from "@/lib/cloud/safeFetch";
 import { extractText } from "@/lib/cloud/extractText";
@@ -46,6 +47,10 @@ function friendlyError(err: unknown): { status: number; message: string } {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!liveAnalysisEnabled) {
+    return NextResponse.json({ error: analysisPausedMessage }, { status: 503 });
+  }
+
   let body: RequestBody;
   try {
     body = (await request.json()) as RequestBody;

@@ -1,3 +1,4 @@
+import { liveAnalysisEnabled } from "@/lib/analysisMode";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
@@ -33,6 +34,7 @@ export default function PrivacyPage() {
         <div className="max-w-2xl mx-auto">
           <h1 className="text-4xl font-semibold tracking-tight mb-2">Privacy policy</h1>
           <p className="text-sm text-ink-muted mb-8">Updated December 20, 2026</p>
+          {!liveAnalysisEnabled && <p className="mb-6 text-ink-2">Live analysis and data imports are paused. The examples use sample data. You can still download or email the sample report and join the waitlist.</p>}
           {sections.map(({ title, copy }) => (
             <section key={title} className="border-t border-line py-6">
               <h2 className="text-xl font-semibold tracking-tight mb-2">{title}</h2>

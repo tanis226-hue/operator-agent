@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { liveAnalysisEnabled } from "@/lib/analysisMode";
+import { EXAMPLE_CASES } from "@/lib/exampleCases";
 import type { FlowGroup } from "@/lib/demoFlow";
 
 type Props = {
@@ -18,8 +20,8 @@ const cases = [
 ];
 
 const steps = [
-  { title: "Describe your workflow", body: "Choose the process, define a goal and tell us where your team runs into trouble.", icon: "M4 5h16M4 12h16M4 19h16M7 3v4m9 3v4m-6 3v4" },
-  { title: "Trace the bottleneck", body: "Add records or process notes. OpsAdvisor compares the evidence and ranks likely causes.", icon: "M3 18V6M3 18h15M6 13l4-5 3 3 5-6M17 12a4 4 0 1 0 0 8 4 4 0 1 0 0-8m3 7 3 3" },
+  { title: "Define the workflow", body: "Start with a process, a measurable goal and the point where the team runs into trouble.", icon: "M4 5h16M4 12h16M4 19h16M7 3v4m9 3v4m-6 3v4" },
+  { title: "Trace the bottleneck", body: "OpsAdvisor compares records with process notes to identify and rank likely causes.", icon: "M3 18V6M3 18h15M6 13l4-5 3 3 5-6M17 12a4 4 0 1 0 0 8 4 4 0 1 0 0-8m3 7 3 3" },
   { title: "Get an action plan", body: "See what to change first, who should own it and which metrics will show if it works.", icon: "M9 4H5v17h14V4h-4M9 2h6v4H9zM8.5 13l2.5 2.5 5-5" },
 ];
 
@@ -92,17 +94,26 @@ function WorkflowPreview({ flow, onDemo }: Pick<Props, "flow" | "onDemo">) {
 }
 
 export function LandingHero({ flow, onStart, onDemo, onPreset }: Props) {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeCase = EXAMPLE_CASES.find(c => c.id === activeId);
   return (
     <main className="oa-home">
       <div className="oa-width oa-hero">
         <div className="oa-intro">
           <h1>Find where work <span>gets stuck.</span></h1>
-          <p>Turn a workflow, a few notes and your data into a clear plan for what to fix first and how to measure progress.</p>
+          <p>{liveAnalysisEnabled
+            ? "Turn a workflow, a few notes and your data into a clear plan for what to fix first and how to measure progress."
+            : "Follow 120 sample leads from first contact to a booked meeting. See where deals stall and what the team can change."}</p>
           <div className="oa-actions">
+            {liveAnalysisEnabled ? <>
             <button type="button" onClick={onStart} className="oa-button">Start assessment <Icon path="M4 12h16m-6-6 6 6-6 6" size={18}/></button>
             <button type="button" onClick={onDemo} className="oa-button oa-outline"><Icon path="M6 3h8l5 5v13H5V3zM14 3v6h5M9 13h6M9 17h4" size={18}/>View sample report</button>
+            </> : <>
+              <button type="button" onClick={onDemo} className="oa-button">View sample report <Icon path="M4 12h16m-6-6 6 6-6 6" size={18}/></button>
+              <a className="oa-button oa-outline" href="#cases">Explore examples</a>
+            </>}
           </div>
-          <div className="oa-meta"><Icon size={16} path="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/>About 3 minutes to set up<span/>No account needed</div>
+          <div className="oa-meta"><Icon size={16} path="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/>{liveAnalysisEnabled ? "About 3 minutes to set up" : "Live assessments paused"}<span/>No account needed</div>
         </div>
         <WorkflowPreview flow={flow} onDemo={onDemo}/>
       </div>
@@ -116,15 +127,26 @@ export function LandingHero({ flow, onStart, onDemo, onPreset }: Props) {
       </section>
       <section className="oa-width oa-cases" id="cases">
         <h2>Explore a workflow</h2>
-        <p>Open the completed sample report or start with a brief you can edit.</p>
+        <p>{liveAnalysisEnabled ? "Open the completed sample report or start with a brief you can edit." : "Open the lead intake report or read a sample brief from another team."}</p>
         <div className="oa-examples">
-          {cases.map(c => <button key={c.id} type="button" onClick={() => c.id === "demo" ? onDemo() : onPreset(c.id)}>
+          {cases.map(c => <Fragment key={c.id}>
+            <button type="button" aria-expanded={!liveAnalysisEnabled && c.id !== "demo" ? activeId === c.id : undefined}
+              onClick={() => {
+                if (c.id === "demo") onDemo();
+                else if (liveAnalysisEnabled) onPreset(c.id);
+                else setActiveId(activeId === c.id ? null : c.id);
+              }}>
             <span className="oa-case-icon"><Icon path={c.icon}/></span>
             <span className="oa-case-title"><strong>{c.title}</strong><small>{c.team}</small></span>
             <span className="oa-case-metric">{c.metric}</span>
             <span className="oa-case-amount">{c.baseline}<small>Target {c.target}</small></span>
-            <span className="oa-case-action">{c.id === "demo" ? "View report" : "Use brief"}<Icon size={17} path="M4 12h16m-6-6 6 6-6 6"/></span>
-          </button>)}
+            <span className="oa-case-action">{c.id === "demo" ? "View report" : liveAnalysisEnabled ? "Use brief" : activeId === c.id ? "Hide brief" : "View brief"}<Icon size={17} path={liveAnalysisEnabled || c.id === "demo" ? "M4 12h16m-6-6 6 6-6 6" : activeId === c.id ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}/></span>
+            </button>
+            {activeCase?.id === c.id && <div className="oa-brief-preview">
+              <div><strong>Problem</strong><p>{activeCase.brief.painPoint}</p></div>
+              <div><strong>Success measure</strong><p>{activeCase.brief.successMetric}</p></div>
+            </div>}
+          </Fragment>)}
         </div>
       </section>
     </main>

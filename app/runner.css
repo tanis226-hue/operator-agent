@@ -139,7 +139,8 @@
   .runner-links { justify-content: flex-end; }
   .runner-bar, .runner-progress { padding: 14px; }
   .runner-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .runner-primary { grid-column: 1/-1; }
+  .runner-primary:not(:nth-child(4)) { grid-column: 1/-1; }
+  .runner-tools > button:nth-child(4) { padding-inline: 4px; }
   .runner-btn { padding: 8px; min-height: 42px; }
   .runner-save { position: relative; }
   .runner-download { width: min(230px,calc(100cqi - 30px)); }

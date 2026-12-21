@@ -44,6 +44,7 @@ export function IntakeBriefCard({ brief, onClose }: Props) {
               onClick={onClose}
               className="inline-flex items-center justify-center rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:text-ink hover:bg-canvas"
               title="Hide intake brief"
+              aria-label="Hide intake brief"
             >
               ↑
             </button>

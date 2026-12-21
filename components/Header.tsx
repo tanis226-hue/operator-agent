@@ -1,5 +1,7 @@
 "use client";
 
+import { liveAnalysisEnabled } from "@/lib/analysisMode";
+
 import { useEffect, useState, useRef } from "react";
 import { Mark } from "./Mark";
 
@@ -27,7 +29,7 @@ export function Header({ onLogo, showNav, intake, onStart }: Props = {}) {
         )}
         {showNav && onStart ? <>
           <button className="oa-button oa-small" type="button" onClick={() => { setMenu(false); onStart(); }}>
-            Start assessment
+            {liveAnalysisEnabled ? "Start assessment" : "Sample report"}
           </button>
           <button type="button" ref={toggle} className="oa-menu-toggle" aria-label={menu ? "Close menu" : "Open menu"}
             aria-expanded={menu} aria-controls="oa-menu" onClick={() => setMenu(!menu)}>

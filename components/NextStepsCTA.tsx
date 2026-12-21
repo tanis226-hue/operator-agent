@@ -49,7 +49,7 @@ export function NextStepsCTA({
             Take this somewhere useful.
           </h3>
           <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
-            Share the report with your team, re-run on a different operation, or get pinged when full diagnostics open up.
+            Save a copy, share it with your team or join the waitlist for live assessments.
           </p>
         </div>
 

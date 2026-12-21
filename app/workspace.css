@@ -156,7 +156,9 @@
 }
 .oa-examples button:first-child { border-radius: 16px 16px 0 0 }
 .oa-examples button:last-child { border-radius: 0 0 16px 16px }
-.oa-examples button + button { border-top: 1px solid var(--line-soft) }
+.oa-brief-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; padding: 12px clamp(16px, 3vw, 32px) 24px; font-size: 14px }
+.oa-brief-preview p { margin-top: 4px }
+.oa-examples button + button, .oa-brief-preview + button { border-top: 1px solid var(--line-soft) }
 .oa-examples button:hover { background: #f8fbff }
 .oa-examples button:hover .oa-case-action { text-decoration: underline; text-underline-offset: 4px }
 .oa-case-title strong, .oa-case-amount { font-weight: 600 }

@@ -4,6 +4,7 @@
 
 import type { Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
+import { analysisPausedMessage, liveAnalysisEnabled } from "../../lib/analysisMode.js";
 import { runPipeline } from "../../lib/pipelinePhases.js";
 import { runGeneralPipeline } from "../../lib/generalPipeline.js";
 import type { PipelineEvent } from "../../lib/pipelinePhases.js";
@@ -40,6 +41,10 @@ async function writeError(jobId: string, message: string): Promise<void> {
 }
 
 export default async (req: Request, _context: Context) => {
+  if (!liveAnalysisEnabled) {
+    return Response.json({ error: analysisPausedMessage }, { status: 503 });
+  }
+
   let jobId = "";
   try {
     const body = (await req.json()) as { jobId?: string };

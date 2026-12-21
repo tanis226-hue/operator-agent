@@ -9,6 +9,7 @@
 
 import fs from "fs";
 import path from "path";
+import { analysisPausedMessage, liveAnalysisEnabled } from "@/lib/analysisMode";
 import { loadDataset, loadProcessNote } from "@/lib/loadDataset";
 import { analyzePipeline } from "@/lib/analyzePipeline";
 import { DEMO_INTAKE_BRIEF } from "@/lib/intakeBrief";
@@ -173,6 +174,10 @@ async function runInProcess(jobId: string): Promise<void> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  if (!liveAnalysisEnabled) {
+    return Response.json({ error: analysisPausedMessage }, { status: 503 });
+  }
+
   if (!hasApiKey()) {
     return Response.json(
       {

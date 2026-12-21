@@ -1,5 +1,7 @@
 "use client";
 
+import { liveAnalysisEnabled } from "@/lib/analysisMode";
+
 import { useState, useEffect, useRef } from "react";
 import { IntakeBriefCard } from "./IntakeBriefCard";
 import { IntakeBriefEditor } from "./IntakeBriefEditor";
@@ -65,7 +67,7 @@ type Props = {
   instantDemo?: boolean;
 };
 
-const ANALYSIS_SESSION_KEY = "oa_analysis";
+const ANALYSIS_SESSION_KEY = liveAnalysisEnabled ? "oa_analysis" : "oa_sample_analysis";
 
 export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, onAnalyzeOwn, instantDemo }: Props) {
   const [state, setState]           = useState<RunState>("idle");
@@ -219,7 +221,7 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
   }
 
   async function handleRunAnalysis() {
-    if (isRunning) return;
+    if (!liveAnalysisEnabled || isRunning) return;
 
     if (mode === "custom") {
       const missing: string[] = [];
@@ -760,7 +762,7 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
   return (
     <>
       <div className="oa-runner">
-        <div className="runner-source">
+        {liveAnalysisEnabled && <div className="runner-source">
           <div role="group" aria-label="Analysis source" className="runner-switch">
             {(["demo", "custom"] as const).map((source) => (
               <button key={source} type="button" aria-pressed={mode === source} disabled={isRunning}
@@ -782,7 +784,7 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
               <button type="button" onClick={onRestart}>New analysis</button>
             )}
           </div>
-        </div>
+        </div>}
 
         {briefOpen && (
           <div className="runner-brief">
@@ -807,7 +809,7 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
             <div className="runner-heading">
               <p className="runner-status" role="status">
                 {isRunning ? getRunningMessage()
-                  : sample ? "Sample report"
+                  : sample || !liveAnalysisEnabled ? "Sample report"
                   : isDone ? "Analysis complete"
                   : state === "error" ? "Analysis stopped" : "Workflow analysis"}
               </p>
@@ -824,10 +826,16 @@ export function AnalysisRunner({ brief, externalBrief, externalNote, onRestart, 
                 </button>
                 <SaveReportMenu open={saveMenuOpen} onOpenChange={setSaveMenuOpen} onSelect={handleSaveReport} saved={downloaded} />
               </>}
-              <button type="button" onClick={handleRunAnalysis} disabled={isRunning} className="runner-btn runner-primary">
+              {!liveAnalysisEnabled && <button type="button" className="runner-btn" onClick={() => setBriefOpen(!briefOpen)}>
+                <RunnerIcon name="brief" />{briefOpen ? "Hide brief" : "View brief"}
+              </button>}
+              {!liveAnalysisEnabled && isDone && <button type="button" className="runner-btn runner-primary" onClick={handleEmailReport}>
+                <RunnerIcon name="mail" />Email report
+              </button>}
+              {liveAnalysisEnabled && <button type="button" onClick={handleRunAnalysis} disabled={isRunning} className="runner-btn runner-primary">
                 <RunnerIcon name={isDone || isRunning ? "refresh" : "play"} />
                 {isRunning ? "Running…" : isDone ? (result?.usedFallback ? "Re-run live" : "Re-run") : state === "error" ? "Try again" : "Run analysis"}
-              </button>
+              </button>}
             </div>
           </div>
 
@@ -954,6 +962,7 @@ function AnalysisContextSidebar({ brief }: { brief: IntakeBrief }) {
 }
 
 const runnerPaths = {
+  mail: "M3 5h18v14H3z M3 6l9 7 9-7",
   brief: "M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6m-6 4h4",
   copy: "M9 9h11v12H9z M15 6V3H4v12h2",
   check: "m5 12 4 4L19 6",
