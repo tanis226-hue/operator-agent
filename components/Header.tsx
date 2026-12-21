@@ -9,14 +9,28 @@ type Props = { onLogo?: () => void; showNav?: boolean; intake?: boolean; onStart
 
 export function Header({ onLogo, showNav, intake, onStart }: Props = {}) {
   const [menu, setMenu] = useState(false);
+  const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const firstLink = useRef<HTMLAnchorElement>(null);
-  useEffect(() => { if (menu) firstLink.current?.focus(); }, [menu]);
+  useEffect(() => {
+    if (!menu) return;
+    firstLink.current?.focus();
+    // Safari may blur the previous link before the tapped link gets its click.
+    function dismissOutside(event: PointerEvent | FocusEvent) {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setMenu(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [menu]);
   const identity = <><Mark/>OpsAdvisor</>;
   return (
-    <header className="oa-header" onKeyDown={event => {
+    <header ref={header} className="oa-header" onKeyDown={event => {
       if (menu && event.key === "Escape") { setMenu(false); toggle.current?.focus(); }
-    }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenu(false); }}>
+    }}>
       <div className="oa-width oa-topline">
         {onLogo ? <button onClick={onLogo} className="oa-logo" type="button" aria-label="OpsAdvisor home">{identity}</button>
           : <a className="oa-logo" href={showNav ? "#top" : "/"} onClick={() => setMenu(false)}>{identity}</a>}
