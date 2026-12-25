@@ -1,6 +1,10 @@
+from argparse import ArgumentParser
+
 from docx import Document
 
-doc = Document(r'C:\Users\tanis\Downloads\lead-intake-and-conversion-bottleneck-analysis.docx')
+parser = ArgumentParser(description="Print the Measure section of a local Word document.")
+parser.add_argument("document", help="Path to the source .docx file")
+doc = Document(parser.parse_args().document)
 
 # Find and print the Measure section
 in_measure = False

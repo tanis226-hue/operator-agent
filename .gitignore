@@ -9,3 +9,22 @@ node_modules
 .claude/
 tsconfig.tsbuildinfo
 .env.local
+
+# Private files and local tooling
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+*.db-*
+.netlify/
+.codex/
+test-results/
+playwright-report/
+*.docx
+*.xlsx
